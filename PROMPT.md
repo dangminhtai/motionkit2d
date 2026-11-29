@@ -1,9 +1,11 @@
-# Prompt tạo video với MotionKit 2D v0.4
+# Prompt tạo video với MotionKit 2D v1.0
+
+Đọc V1.md cho API contract, preflight/QC và giới hạn phiên bản hiện tại.
 
 Dán brief vào cuối prompt này. Đọc README.md, API.md và ví dụ trước khi sửa.
 
 ```text
-Dùng MotionKit 2D v0.4 để dựng video 2D bằng Python/JSON và render MP4 thật.
+Dùng MotionKit 2D v1.0 để dựng video 2D bằng Python/JSON và render MP4 thật.
 Đọc README.md, API.md, examples/classroom.py, examples/vao_lop.py và
 examples/loi_hoi_tham.py. Tra python -m motionkit2d --catalog để tìm asset,
 kích thước, anchors, tham số và cách gọi; ưu tiên dùng lại thành phần sẵn có.

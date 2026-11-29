@@ -31,7 +31,7 @@ class Ballistic:
 
     def bounce(self,t,*,floor_y,restitution=.6,radius=0,step=1/240):
         """Fixed-step replay with ground contact. Never advances mutable state."""
-        if not isfinite(t) or t<0 or not 0<=restitution<=1 or radius<0 or step<=0 or not isfinite(floor_y):
+        if not all(isfinite(v) for v in (t,restitution,radius,step,floor_y)) or t<0 or not 0<=restitution<=1 or radius<0 or step<=0:
             raise ValueError('Invalid collision parameters')
         x,y=self.position; vx,vy=self.velocity
         for i in range(int(t/step)+1):

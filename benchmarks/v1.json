@@ -1,0 +1,35 @@
+{
+  "version": "1.0.0",
+  "python": "3.12.4",
+  "platform": "Windows-11-10.0.26100-SP0",
+  "dimensions": [
+    320,
+    180
+  ],
+  "frames": 12,
+  "repeats": 3,
+  "cpu": {
+    "seconds_runs": [
+      0.0680056000019249,
+      0.0623477000008279,
+      0.06470229999831645
+    ],
+    "median_fps": 185.46481346586194,
+    "sha256": "c292dd3840cafec365216e04a154534e10ec9eacd9705b4fe54047ed59df67b7"
+  },
+  "gpu_info": {
+    "available": true,
+    "vendor": "Intel",
+    "renderer": "Intel(R) Iris(R) Xe Graphics",
+    "version": "3.3.0 - Build 31.0.101.5081"
+  },
+  "gpu_upload": {
+    "seconds_runs": [
+      0.04727699999784818,
+      0.047700900002382696,
+      0.053895400000328664
+    ],
+    "median_fps": 251.5675804733368,
+    "sha256": "5b149257cda9efe33861922e943b3c0f45233766c8871a682b2977dd65d8c30c"
+  }
+}

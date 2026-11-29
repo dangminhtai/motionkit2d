@@ -13,6 +13,11 @@ class Rect:
     width: float
     height: float
 
+    def __post_init__(self):
+        from math import isfinite
+        if not all(isfinite(v) for v in (self.x,self.y,self.width,self.height)) or min(self.width,self.height)<0:
+            raise ValueError('Rect requires finite coordinates and nonnegative dimensions')
+
     def anchor(self,u,v):
         return self.x+u*self.width,self.y+v*self.height
 

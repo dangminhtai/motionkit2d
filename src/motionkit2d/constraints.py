@@ -43,6 +43,7 @@ class MotionPath:
         self.duration=sum(self.lengths)/speed
 
     def __call__(self,t):
+        if not isfinite(t): raise ValueError('Finite path time required')
         distance=max(0,(t-self.start)*self.speed)
         for a,b,length in zip(self.points,self.points[1:],self.lengths):
             if distance<length:

@@ -1,5 +1,7 @@
 # MotionKit2D 0.4.0 — API dàn dựng bổ sung
 
+Tài liệu lịch sử v0.4. Bản hiện tại và trạng thái roadmap mới: [V1.md](V1.md).
+
 Bản nâng cấp dựa trên đề xuất người dùng ngày 2026-11-30. API v0.3 và các module
 cũ tiếp tục tồn tại. Số phiên bản là **0.4.0**, không phải tuyên bố đã đạt toàn bộ
 roadmap v1.0. Các tầng v0.5–v0.9 có implementation ban đầu để dùng và kiểm thử.

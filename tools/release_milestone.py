@@ -14,7 +14,9 @@ def main():
         ('pyproject.toml',r'version = "[^"]+"',f'version = "{version}"'),
         ('src/motionkit2d/__init__.py',r"__version__ = '[^']+'",f"__version__ = '{version}'")):
         path=ROOT/filename
-        path.write_text(re.sub(pattern,replacement,path.read_text(encoding='utf-8'),count=1),encoding='utf-8')
+        before=path.read_text(encoding='utf-8')
+        after=re.sub(pattern,replacement,before,count=1)
+        if after!=before: path.write_text(after,encoding='utf-8')
     env={**os.environ,'PYTHONPATH':str(ROOT/'src')}
     result=subprocess.run([sys.executable,'-m','unittest','discover','-s','tests','-v'],cwd=ROOT,env=env,capture_output=True,text=True)
     out=ROOT/'output'; out.mkdir(exist_ok=True)

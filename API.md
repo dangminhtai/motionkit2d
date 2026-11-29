@@ -1,5 +1,7 @@
 # MotionKit 2D · Tra cứu API
 
+API contract v1.0 và các module mới: [V1.md](V1.md).
+
 API v0.4 (Character/SceneGraph/Camera2D/AnimatedText/JSON/audio/QC) được mô tả tại
 [UPGRADE.md](UPGRADE.md). Các API v0.3 bên dưới vẫn được giữ.
 

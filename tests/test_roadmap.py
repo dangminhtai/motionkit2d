@@ -110,3 +110,23 @@ class QualityRunnerTests(unittest.TestCase):
             report=quality_report(video,decoded_path=path)
             self.assertEqual(report['status'],'PASS')
             self.assertEqual(report['frames_checked'],2)
+
+
+class StableContractTests(unittest.TestCase):
+    def test_public_legacy_and_new_exports(self):
+        import motionkit2d as mk
+        for name in ('Video','Scene','Transform','stand','walk','reach','sit','Prop','Attachment',
+                     'Camera2D','SceneGraph','AnimatedText','mix_audio','preflight','quality_report','Emitter'):
+            self.assertIn(name,mk.__all__)
+            self.assertTrue(callable(getattr(mk,name)))
+
+    def test_missing_schema_and_nonfinite_geometry_are_rejected(self):
+        import tempfile
+        from pathlib import Path
+        from motionkit2d import load_manifest, save_manifest, ManifestError, Ballistic
+        with tempfile.TemporaryDirectory() as folder:
+            path=Path(folder)/'manifest.json'
+            save_manifest({'scenes':[{'seconds':1}]},path)
+            with self.assertRaises(ManifestError): load_manifest(path)
+        with self.assertRaises(ValueError): Rect(0,0,float('inf'),3)
+        with self.assertRaises(ValueError): Ballistic().bounce(1,floor_y=10,step=float('nan'))

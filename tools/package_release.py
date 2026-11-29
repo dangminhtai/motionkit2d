@@ -10,8 +10,8 @@ def main():
     version=re.search(r'^version = "([^"]+)"', (ROOT/'pyproject.toml').read_text(encoding='utf-8'),re.MULTILINE)[1]
     destination=ROOT/'dist'/f'MotionKit2D-v{version}.zip'
     destination.parent.mkdir(exist_ok=True)
-    files=[*ROOT.glob('*.md'),ROOT/'pyproject.toml',ROOT/'.gitignore']
-    for folder in ('src/motionkit2d','tests','examples','tools'):
+    files=[*ROOT.glob('*.md'),ROOT/'pyproject.toml',ROOT/'setup.cfg',ROOT/'.gitignore']
+    for folder in ('src/motionkit2d','tests','examples','tools','benchmarks'):
         for path in (ROOT/folder).rglob('*'):
             if path.is_file() and '__pycache__' not in path.parts and path.suffix in {'.py','.json','.ps1','.ttf','.txt'}:
                 files.append(path)

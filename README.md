@@ -1,4 +1,10 @@
-# MotionKit 2D v0.4
+# MotionKit 2D v1.0
+
+Đọc [V1.md](V1.md) cho public API contract, roadmap v0.5–v1.0,
+constraints/navigation, morph/particles/physics, mixer/loudness/TTS adapters,
+manifest includes/preflight, QC CLI, benchmark và nghiệm thu.
+
+Các phần v0.4 dưới đây giữ lại để hướng dẫn API nền tảng.
 
 v0.4 bổ sung Character Builder/Face/action channels, SceneGraph/Camera2D,
 environment có anchor, effect/transition registry, AnimatedText, audio envelope/
@@ -45,7 +51,7 @@ Python >=3.10, FFmpeg có libx264 và ffprobe trong PATH. Từ thư mục repo:
 ```powershell
 python -m build --wheel --no-isolation
 python -m venv --system-site-packages .venv-accept
-.\.venv-accept\Scripts\python.exe -m pip install --no-deps --force-reinstall .\dist\motionkit2d-0.4.0-py3-none-any.whl
+.\.venv-accept\Scripts\python.exe -m pip install --no-deps --force-reinstall .\dist\motionkit2d-1.0.0-py3-none-any.whl
 # GPU là dependency tùy chọn; bỏ dòng này nếu chỉ cần CPU.
 .\.venv-accept\Scripts\python.exe -m pip install "moderngl>=5.12,<6"
 # Nếu môi trường chưa có Pillow/numpy: bỏ --no-deps ở lệnh trên.

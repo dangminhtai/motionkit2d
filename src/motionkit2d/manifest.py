@@ -26,6 +26,8 @@ def resolve_manifest(path,*,_stack=()):
     if path in _stack or len(_stack)>=32: raise ManifestError('Manifest include cycle/depth limit')
     data=read_json(path)
     if not isinstance(data,dict): raise ManifestError('Manifest must be an object')
+    if type(data.get('schema_version')) is not int or data['schema_version']!=1:
+        raise ManifestError('schema_version must be integer 1 in every included manifest')
     includes=data.pop('includes',[]); preset_files=data.pop('preset_files',[])
     if not isinstance(includes,list) or not isinstance(preset_files,list): raise ManifestError('includes/preset_files require arrays')
     merged={'schema_version':1,'video':{},'presets':{},'scenes':[],'audio':[]}
