@@ -4,12 +4,12 @@
   "wheel_sha256": "67d44b0572bd2af64209f0744d0e80e3c8285e858760f67e5ce42feefb574b70",
   "origin": "Historical local acceptance; not CI attestation",
   "sanitization": [
-    "package_path replaced with logical installed-wheel path; logs normalized to UTF-8"
+    "package_path replaced with logical installed-wheel path; text normalized to UTF-8/LF"
   ],
   "files_sha256": {
-    "acceptance.json": "09de0279b8de49092e92e01742dd692079f6a818ea632958abebd84688437716",
-    "benchmark.json": "1ff633621293e9f625b8fe1844c458ef9111810ea42ab65da74a8f4e05d6a015",
-    "tests-installed.txt": "4886bd270655acd2e6a767776f65985e02df4edadb6e9823eef3ec03cb35e4c0",
-    "tests-source.txt": "3e2948c386062f71d1acc766dbcaa575b18d44b45abd94843ab7c27eded03343"
+    "acceptance.json": "52ac145321ed0e3f54fb84a88b65149ae6c0b81da58c7459d037aad79a3098fa",
+    "benchmark.json": "ecf9c13c8be0464af90abaf5a1ca548a9115ee012fd43406e596b71db2cf0cb7",
+    "tests-installed.txt": "c294ba24c566ca4831775c6d40f8097d67b6eed8a29fa88f8b38af981d6c8a34",
+    "tests-source.txt": "a99987d791bcd73ec1dbf5cf40b46630050aa1816bd3f23bbd8e9121dc494a6a"
   }
 }

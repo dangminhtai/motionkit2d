@@ -4,5 +4,5 @@
   "installed_unittest": "62 PASS; Windows/Python 3.12.4; includes Intel Iris Xe GPU tests",
   "readme_example": "PASS: CLI rendered frame 12",
   "workflow_validation": "YAML structure checked locally; not proof of CI execution or provenance",
-  "test_log_sha256": "847273c41a8ae29812c68f7820c610766bc389072bce35241ca17b05bad86f6a"
+  "test_log_sha256": "ebdeba1f28da122b578cae6bfdef23f3029c25dbb44f51d03ec32af7e4920362"
 }
