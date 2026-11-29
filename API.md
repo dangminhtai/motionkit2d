@@ -6,10 +6,10 @@ Import các kiểu dữ liệu từ `motionkit2d`. Các hàm vẽ nằm ở `dra
 
 | API | Cách dùng |
 | --- | --- |
-| `Video(scenes, width=1024, height=576, fps=30, background="#07090B")` | Khai báo chuỗi cảnh. Kích thước đầu ra chẵn. |
+| `Video(scenes, width=1024, height=576, fps=30, background="#07090B", audio=())` | Khai báo chuỗi cảnh. Kích thước đầu ra chẵn. `audio` là dãy AudioCue. |
 | `Scene(name, seconds, paint, transition=None, still=None)` | `paint(im, f)` vẽ vào ảnh RGB. `still` tính theo giây trong cảnh và dùng cho storyboard. |
 | `Frame` | `f.t` là giây trong cảnh, `f.time` là giây toàn video, `f.progress` chạy 0–1. `f.index` là frame toàn video, `f.local_index` là frame trong cảnh. Còn có `fps`, `width`, `height`, `scene_frames`. |
-| `Transition(kind="crossfade", seconds=.35, ease="smooth", color="#000000")` | Gắn ở cảnh tiếp theo. Hỗ trợ `crossfade`, `dip`, `slide`. |
+| `Transition(kind="crossfade", seconds=.35, ease="smooth", color="#000000", mode="freeze")` | Gắn ở cảnh tiếp theo. Hỗ trợ `crossfade`, `dip`, `slide`; mode `freeze` hoặc `overlap`. |
 | `layers(background, art, lettering)` | Ghép các hàm vẽ theo thứ tự từ dưới lên. |
 | `video.frame(index)` / `video.stills()` | Ảnh RGB đúng kích thước xuất, hoặc cặp chỉ số frame và caption đại diện từng cảnh. |
 
@@ -73,3 +73,138 @@ def emblem(im, f):
 | `save_frame(video, index, path)` | Một PNG. |
 | `storyboard(video, path, columns=3, tile_width=360)` | PNG gồm các frame gốc đại diện cho mỗi cảnh. |
 | `verify(video, path, audio=False)` | Metadata đối chiếu với timeline và kết quả giải mã toàn bộ. |
+
+## v0.2: rig, appearance, actions và anchor
+
+Import trực tiếp từ `motionkit2d`:
+
+| API | Quy ước |
+| --- | --- |
+| `Appearance(skin=..., shirt=..., trousers=..., hair=..., hairstyle='short', torso=1, legs=1, head=1)` | Màu, kiểu tóc `short/long/none`, tỉ lệ hình thể dương. |
+| `Pose(joints)` | Bản đồ điểm local. `pose.blend(other, amount)` nội suy mọi joint. |
+| `stand(appearance=None)`, `walk(t, appearance=None, stride=22, period=.8)` | Pose thuần, lấy mẫu lại bất kỳ thời gian. |
+| `reach(pose, point, side='right', bend=1)` | IK cánh tay hai đoạn 39 pixel; đích trong tầm 78 pixel tính từ vai. |
+| `sit(appearance=None)` | Hạ hông 18 pixel, đầu gối ra trước, bàn chân vẫn trên sàn. |
+| `pose_transition(t, start, end, before, after, ease='smooth')` | Giữ pose trước/sau ngoài khoảng; blend liên tục bên trong. |
+| `Character(appearance=None, pose=None, transform=Transform())` | `pose` và `transform` nhận giá trị hoặc callable `(t)`. |
+| `Transform(x=0,y=0,scale=1,rotation=0,flip=False)` | Local → scene: lật x, scale, xoay CCW, dịch. `point((x,y))`, `vector((x,y))`. |
+| `entity.local_anchor(name,t)` / `entity.anchor(name,t)` | Điểm local sau pose / điểm trong scene sau toàn bộ transform. |
+| `entity.world_transform(t)` / `entity.draw(im,t)` | Lấy transform / vẽ ở thời gian t. |
+
+Rig có `head`, `hip`, `feet`, `shoulder_left/right`, `elbow_left/right`,
+`hand_left/right`, `knee_left/right`, `foot_left/right`. Gốc của Character là
+`feet=(0,0)` trên sàn; pose và ảnh dùng cùng tọa độ.
+
+### Tạo nhân vật mới
+
+```python
+from motionkit2d import Appearance, Character, Transform, walk
+look = Appearance(shirt='#8D718E', trousers='#263A50', hairstyle='long', head=.95)
+student = Character(look, pose=lambda t: walk(t, look),
+                    transform=lambda t: Transform(100+40*t, 450, .9))
+# Trong paint(im,f): student.draw(im,f.t)
+hand_in_scene = student.anchor('hand_right', .5)
+```
+
+### School registry và đạo cụ riêng
+
+`catalog.get(name)` trả `Asset`; `catalog.describe()` trả dữ liệu JSON-compatible
+gồm package, kích thước gốc, anchors, defaults và usage. CLI: `python -m motionkit2d --catalog`.
+`Registry()` tạo registry riêng; `catalog.register(asset)` mở rộng registry mặc định.
+Không cho ghi đè tên đã có. Đơn vị size/anchor là design pixel local, gốc trên trái.
+
+| Asset | Size | Anchors | Parameters |
+| --- | --- | --- | --- |
+| `school.chair` | 84×146 | seat=(42,68), feet=(42,146) | wood, metal |
+| `school.backpack` | 50×76 | handle=(25,6), bottom=(25,73) | color, pocket |
+| `school.board` | 360×140 | center=(180,70) | color, frame |
+
+```python
+from motionkit2d import Asset, Prop, Transform, catalog, draw
+def paint_book(im, color):
+    draw.rect(draw.draw(im), 0, 0, 42, 30, 3, color)
+catalog.register(Asset('my_project.book', (42,30), {'grip':(4,15)},
+                       paint_book, {'color':'#C77564'}, 'Sổ tay'))
+book = Prop(catalog.get('my_project.book'), transform=Transform(230,320), color='#738C9E')
+# book.draw(im,f.t); book.anchor('grip',f.t)
+```
+
+### Gắn và thả
+
+```python
+from motionkit2d import Attachment, Prop, Transform, catalog
+bag = Attachment(Prop(catalog.get('school.backpack'), transform=Transform(scale=.65)),
+                 'handle', student, 'hand_right', start=0, release=3.5)
+# Vẽ bag.draw(im,f.t), tra bag.anchor('handle',f.t).
+```
+
+Trong `[start, release)`, child anchor trùng target anchor; scale/rotation/flip
+của child được hiểu tương đối với target. Translation của child không ảnh hưởng
+trong lúc gắn. Trước start, child giữ transform độc lập. Từ release trở đi, giữ
+nguyên transform tại chính thời điểm release, kể cả hướng và scale. `release=None`
+giữ mãi. Không lưu trạng thái qua frame. Attachment có thể làm target cho attachment
+khác nhưng người viết phải tránh vòng tham chiếu. Anchor local của prop là cố định.
+
+Để đặt balô lên ghế, đưa bàn tay tới `seat - offset(handle→bottom)` rồi thả.
+Xem phép tính và choreography thực tế trong `examples/classroom.py`.
+
+## v0.2: cue và audio đồng bộ
+
+`Cues(**times)` giữ các mốc giây có tên; `cues['name']` và `cues.at('name', offset)`
+trả giây. Đổi định nghĩa cue rồi tạo lại choreography để cập nhật các consumer.
+Cue trong scene dùng thời gian local; AudioCue dùng thời gian toàn video. Với nhiều
+scene, cộng `video.starts[slot]/fps` vào cue local để đặt audio.
+
+```python
+from motionkit2d import AudioCue, Cues, Scene, Video, tween
+cues = Cues(release=3.5)
+def paint(im, f):
+    # Cùng cue điều khiển kết thúc đưa tay và bắt đầu rút tay.
+    placement = tween(f.t, cues.at('release',-.7), cues['release'])
+    withdrawal = tween(f.t, cues['release'], cues.at('release',.6))
+    # Dùng placement/withdrawal để blend pose rồi vẽ.
+VIDEO = Video([Scene('Cảnh', 6, paint)],
+              audio=[AudioCue('examples/release.wav', cues['release'], .55)])
+```
+
+`AudioCue(path,start=0,volume=1)` chấp nhận nhiều nguồn chồng nhau. Mỗi nguồn
+được resample 48 kHz, gain riêng, delay theo sample, amix không normalize, pad/cắt
+đúng thời lượng video, encode AAC. Không loop; clip dài bị cắt. `render(...,audio=path)`
+và `--audio` thêm một nguồn ở giây 0, dùng được cùng `Video.audio`. Không tự hạn chế
+tổng gain. Audio nén có thể có pre-echo rất nhỏ; test so RMS trong cửa sổ cách biên.
+
+## v0.2: overlap chuyển động và số frame
+
+`Transition(..., mode='freeze')` là hành vi cũ mô tả phía trên: tổng `sum(N_i)`.
+Với `mode='overlap'`, số frame chồng `M_i=round(seconds*fps)` được trừ khỏi tổng:
+`N_total=sum(N_i)-sum(M_i của transition overlap)`. Các transition freeze không trừ.
+Python `round` được áp dụng độc lập cho từng cảnh và transition.
+
+Ví dụ hai cảnh 10 frame, overlap 4 frame: starts=(0,6), tổng 16 frame. Output
+6..9 lấy cảnh trước local 6..9 và cảnh đến local 0..3. Hệ số blend `k/(M-1)`:
+đầu đoạn là 0, cuối đoạn là 1, áp easing đã chọn. Frame 10 lấy cảnh đến local 4;
+frame 15 là cảnh đến local 9. `Frame.index/time` của cả hai painter là thời gian
+toàn video thực, `local_index/t` là riêng từng cảnh.
+
+Mỗi overlap cần ít nhất 2 frame, phải vừa cả hai cảnh. Các vùng transition phải
+không tạo chồng ba cảnh; cấu hình không hợp lệ báo ValueError. Test kiểm tra cả
+crossfade, dip và slide. `stills()` vẫn chọn một frame cho mỗi Scene;
+dùng `frame_strip` để xuất storyboard nhiều mốc trong cùng Scene.
+
+## v0.2: layout, text và dải frame
+
+- `Layout(width,height,margin=.06)`: `canvas`, `safe` là Rect.
+- `layout.anchor(u,v,safe=True)`: tọa độ tương đối trong safe rect hoặc canvas.
+- `Rect(x,y,width,height).anchor(u,v)` và `.contains((x,y))`.
+- `text_block(value,width,height,size=32,min_size=12,style='sans')` trả TextBlock:
+  `lines`, `size`, `line_height`, `width`, `height`. Đo bằng font render thực; NFC,
+  giữ newline, wrap theo từ; từ quá dài tách theo ký tự sau chuẩn hóa.
+- Text overflow: giảm từng cỡ chữ tới min_size, vẫn không vừa thì ValueError.
+  `block.draw(im,x,y,color=...,style='sans')` neo góc trên trái; dùng cùng style
+  lúc đo và vẽ. Không hỗ trợ rich text trong TextBlock; `draw.text` v0.1 vẫn có.
+- `frame_strip(video,indices,path,columns=5,tile_width=240)` xuất PNG có caption.
+  CLI `--strip START:STOP` xuất các frame liên tiếp, STOP không bao gồm.
+
+Mốc thả mặc định ở 3.5s × 24 fps = frame 84. Nếu cue không nằm đúng trên lưới
+frame, transform đóng băng tại thời gian cue, frame quan sát đầu tiên sau thả là
+`ceil(cue*fps)`. Dải nghiệm thu mặc định là frame 79..90 cho cả hai biến thể.

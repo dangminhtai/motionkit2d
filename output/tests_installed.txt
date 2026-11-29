@@ -1,0 +1,22 @@
+test_assets_accept_new_content (test_motionkit.MotionKitTests.test_assets_accept_new_content) ... ok
+test_incoming_transition_does_not_extend_timeline (test_motionkit.MotionKitTests.test_incoming_transition_does_not_extend_timeline) ... ok
+test_keyframes (test_motionkit.MotionKitTests.test_keyframes) ... ok
+test_native_portrait_and_random_access (test_motionkit.MotionKitTests.test_native_portrait_and_random_access) ... ok
+test_sprites_clip_and_keep_pivot (test_motionkit.MotionKitTests.test_sprites_clip_and_keep_pivot) ... ok
+test_delayed_mixed_audio_waveform (test_v02.AudioTests.test_delayed_mixed_audio_waveform) ... ok
+test_export_inherits_destination_permissions (test_v02.AudioTests.test_export_inherits_destination_permissions) ... ok
+test_anchors_follow_pose_scale_rotation_flip (test_v02.RigTests.test_anchors_follow_pose_scale_rotation_flip) ... ok
+test_cue_change_updates_entire_interaction (test_v02.RigTests.test_cue_change_updates_entire_interaction) ... ok
+test_pose_boundaries_and_hold (test_v02.RigTests.test_pose_boundaries_and_hold) ... ok
+test_random_frame_pixels_equal_sequential (test_v02.RigTests.test_random_frame_pixels_equal_sequential) ... ok
+test_registry_custom_prop (test_v02.RigTests.test_registry_custom_prop) ... ok
+test_release_on_seat_and_hand_withdraws (test_v02.RigTests.test_release_on_seat_and_hand_withdraws) ... ok
+test_transform_known_coordinates (test_v02.RigTests.test_transform_known_coordinates) ... ok
+test_moving_overlap_boundary_clocks (test_v02.TimelineLayoutTests.test_moving_overlap_boundary_clocks) ... ok
+test_no_triple_overlap (test_v02.TimelineLayoutTests.test_no_triple_overlap) ... ok
+test_vietnamese_wrapping_and_bounds (test_v02.TimelineLayoutTests.test_vietnamese_wrapping_and_bounds) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 4.782s
+
+OK

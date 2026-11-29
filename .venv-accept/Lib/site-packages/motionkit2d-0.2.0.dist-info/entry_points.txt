@@ -1,0 +1,2 @@
+[console_scripts]
+motionkit2d = motionkit2d.__main__:main

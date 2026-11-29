@@ -1,0 +1,53 @@
+{
+  "version": "0.2.0",
+  "package": "F:\\X-FILE\\Code_UNI\\Node JS\\bot discord\\Genshin Char\\char_spec_group\\Video\\lib\\MotionKit2D\\.venv-accept\\Lib\\site-packages\\motionkit2d\\__init__.py",
+  "tests": 17,
+  "python": "3.12.4 (tags/v3.12.4:8e8a4ba, Jun  6 2024, 19:30:16) [MSC v.1940 64 bit (AMD64)]",
+  "films": {
+    "loi_hoi_tham": {
+      "width": 960,
+      "height": 540,
+      "avg_frame_rate": "30/1",
+      "nb_read_frames": "264",
+      "codec_name": "h264",
+      "pix_fmt": "yuv420p",
+      "seconds": 8.8,
+      "audio_streams": 0,
+      "decode": "ok"
+    },
+    "vao_lop": {
+      "width": 960,
+      "height": 540,
+      "avg_frame_rate": "24/1",
+      "nb_read_frames": "197",
+      "codec_name": "h264",
+      "pix_fmt": "yuv420p",
+      "seconds": 8.208333,
+      "audio_streams": 1,
+      "decode": "ok",
+      "audio_signal": {
+        "start": 3.5,
+        "before": 0.0,
+        "during": 0.10481104999780655,
+        "after": 0.0
+      }
+    },
+    "vao_lop_doc": {
+      "width": 540,
+      "height": 960,
+      "avg_frame_rate": "24/1",
+      "nb_read_frames": "197",
+      "codec_name": "h264",
+      "pix_fmt": "yuv420p",
+      "seconds": 8.208333,
+      "audio_streams": 1,
+      "decode": "ok",
+      "audio_signal": {
+        "start": 3.5,
+        "before": 0.0,
+        "during": 0.10481104999780655,
+        "after": 0.0
+      }
+    }
+  }
+}

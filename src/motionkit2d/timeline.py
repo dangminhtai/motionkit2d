@@ -40,8 +40,11 @@ class Transition:
     seconds: float = .35
     ease: str = 'smooth'
     color: str = '#000000'
+    mode: str = 'freeze'
 
     def __post_init__(self):
+        if self.mode not in {'freeze','overlap'}:
+            raise ValueError('Transition mode must be freeze or overlap')
         if self.kind not in {'crossfade','dip','slide'}:
             raise ValueError('Transition kind must be crossfade, dip, or slide')
         if not isfinite(self.seconds) or self.seconds<=0:
@@ -79,7 +82,7 @@ class Scene:
 class Video:
     """An ordered list of scene callbacks. Dimensions are design pixels."""
 
-    def __init__(self, scenes, *, width=1024, height=576, fps=30, background='#07090B'):
+    def __init__(self, scenes, *, width=1024, height=576, fps=30, background='#07090B', audio=()):
         if any(type(value) is not int or value<=0 for value in (width,height,fps)):
             raise ValueError('Video dimensions and FPS must be positive integers')
         if width%2 or height%2:
@@ -87,6 +90,7 @@ class Video:
         self.scenes=tuple(scenes)
         self.width,self.height,self.fps=width,height,fps
         self.background=background
+        self.audio=tuple(audio)
         if not self.scenes:
             raise ValueError('A video needs at least one scene')
 
@@ -103,6 +107,12 @@ class Video:
             overlap=round(scene.transition.seconds*fps) if scene.transition else 0
             if scene.transition and (i==0 or not 2<=overlap<=length):
                 raise ValueError(f'{scene.name}: transition needs a previous scene and 2–{length} frames')
+            if scene.transition and scene.transition.mode=='overlap':
+                # Keep overlap regions disjoint: at most two simultaneous scenes.
+                available=lengths[-1]-(transitions[-1] if i>1 else 0)
+                if overlap>available:
+                    raise ValueError('Overlapping transitions must fit the previous scene without triple overlap')
+                cursor-=overlap
             if scene.still is not None and not 0<=scene.still<length/fps:
                 raise ValueError(f'{scene.name}: still time is outside the scene')
             starts.append(cursor)
@@ -133,7 +143,9 @@ class Video:
         current=self._paint(slot,offset)
         overlap=self.transitions[slot]
         if offset<overlap:
-            previous=self._paint(slot-1,self.lengths[slot-1]-1)
+            moving=self.scenes[slot].transition.mode=='overlap'
+            previous_offset=self.lengths[slot-1]-overlap+offset if moving else self.lengths[slot-1]-1
+            previous=self._paint(slot-1,previous_offset)
             current=self.scenes[slot].transition.combine(previous,current,offset/(overlap-1))
         return current.resize((self.width,self.height),Image.Resampling.LANCZOS)
 

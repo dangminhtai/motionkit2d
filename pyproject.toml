@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "motionkit2d"
-version = "0.1.0"
+version = "0.2.0"
 description = "Deterministic 2D motion graphics from Python scenes"
 readme = "README.md"
 requires-python = ">=3.10"

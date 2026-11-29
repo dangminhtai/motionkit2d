@@ -1,28 +1,43 @@
-# Prompt tạo video với MotionKit 2D
+﻿# Prompt tạo video với MotionKit 2D v0.2
 
-Đính kèm `MotionKit2D.zip` cùng kịch bản hoặc dán nội dung vào phần brief. Có thể dùng nguyên prompt dưới đây.
+Dán brief vào cuối prompt này. Đọc README.md, API.md và ví dụ trước khi sửa.
 
 ```text
-Dùng MotionKit 2D trong file MotionKit2D.zip để dựng video 2D bằng Python.
-Mở README.md, API.md và examples/loi_hoi_tham.py trước khi viết. Ưu tiên dùng
-Video, Scene, Transition, Track, draw, assets, effects và presets có sẵn.
-Viết cảnh, lời thoại và timeline mới vào file dự án riêng có biến VIDEO.
-Khi cần hình mới, vẽ bằng code trong dự án bằng các primitive của thư viện.
-Giữ nguyên câu chữ và thời điểm nếu brief đã cho. Chốt cách bố trí theo brief,
-kiểm tra dấu tiếng Việt và giãn dòng ở kích thước xuất thực tế.
+Dùng MotionKit 2D v0.2 để dựng video 2D bằng Python và render MP4 thật.
+Đọc README.md, API.md, examples/classroom.py, examples/vao_lop.py và
+examples/loi_hoi_tham.py. Tra python -m motionkit2d --catalog để tìm asset,
+kích thước, anchors, tham số và cách gọi; ưu tiên dùng lại thành phần sẵn có.
 
-Brief
-- Chủ đề và kịch bản: [dán kịch bản hoặc mô tả các cảnh]
-- Độ dài và nhịp: [ví dụ 24 giây, 4 cảnh, giữ chữ đủ để đọc]
-- Khung hình: [ví dụ 1080×1920, 30 fps]
-- Mỹ thuật: [ví dụ silhouette, nền xanh đen, ánh sáng vàng ấm]
-- Nhân vật, đạo cụ: [ghi những hình chính cần có]
-- Âm thanh: [im lặng hoặc file audio đã gửi]
-- Bàn giao: [tên MP4, storyboard PNG và file dự án]
+Viết project riêng có VIDEO = Video(...). Tách appearance, pose và motion:
+- Character + Appearance cho nhân vật, stand/walk/reach/sit và pose_transition.
+- Prop + catalog cho đạo cụ; Asset('package.name',...) để thêm đồ riêng.
+- Dùng entity.anchor(name,t) cho tương tác, không đoán vị trí bàn tay từ ảnh.
+- Attachment để cầm/thả; release phải trùng cue kết thúc đưa tay và bắt đầu rút tay.
+- Khai báo Cues một lần. Nếu scene không bắt đầu ở giây 0, cộng scene start
+  vào cue local khi tạo AudioCue trên timeline toàn video.
+- Dùng Layout.safe và text_block, giữ nguyên dấu tiếng Việt và newline chủ động.
+- Khi đổi tỷ lệ canvas, đổi layout và appearance, dùng lại logic hành động/cue.
+- Chọn Transition(mode='overlap') nếu muốn cả hai cảnh chuyển động trong blend;
+  mặc định freeze giữ tương thích cũ. Tính tổng frame theo API.md.
 
-Render thật bằng CLI, xuất storyboard, mở frame đại diện của mỗi cảnh
-và các đoạn chuyển động quan trọng để soát chữ và bố cục. Chạy --verify
-để kiểm tra số frame, FPS, thời lượng, kích thước, stream và giải mã toàn bộ.
-Sửa và render lại nếu phát hiện lỗi. Trả file MP4, storyboard và mã dự án,
-kèm những điểm phải xử lý khác với brief nếu có.
+Không cần dịch vụ trả phí. AudioCue nhận file có sẵn với start/volume riêng;
+không có file thì xuất im lặng hoặc tự tạo âm thử và ghi rõ đó là âm thử.
+Render bằng package đã build/cài, không chỉ import src. Xuất storyboard và strip
+liên tiếp quanh tương tác. Mở ảnh kiểm tra tay/quai, chân/ghế, dấu và clipping.
+So tọa độ anchor, tính liên tục khi thả và tính nhất quán khi lấy frame ngẫu nhiên.
+Chạy --verify để kiểm metadata và giải mã toàn bộ. Có audio thì kiểm waveform
+trước/sau cue, không chỉ đếm stream. Sửa và render lại khi thấy lỗi.
+
+Brief:
+- Chủ đề/kịch bản: [...]
+- Thời lượng/nhịp/cue bắt buộc: [...]
+- Kích thước và FPS: [...]
+- Ngoại hình/mỹ thuật: [...]
+- Nhân vật và đạo cụ/tương tác: [...]
+- Câu chữ phải giữ nguyên: [...]
+- Audio có sẵn hoặc im lặng: [...]
+- Bàn giao: MP4, source project, storyboard, strip và lệnh tái lập.
+
+Báo rõ PASS/FAIL/BLOCKED/NOT TESTED; phân biệt test tự động và ảnh đã mở.
+Không nói đã xem chuyển động bằng video nếu chỉ mở storyboard/frame.
 ```
