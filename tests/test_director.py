@@ -1,0 +1,341 @@
+"""Behavioral regression for the high-level API, manifest and signal processing."""
+import copy
+import json
+from pathlib import Path
+import random
+import shutil
+import subprocess
+import tempfile
+import unittest
+import wave
+
+import numpy as np
+from PIL import Image
+
+from motionkit2d import (Action, AnimatedText, Appearance, Attachment, AudioCue, Bedroom,
+    Camera2D, Character, CharacterBuilder, Face, ManifestError, Node, Prop, Rect, SafeZone,
+    Scene, SceneGraph, Transform, Transition, Video, analyze_samples, arrange, catalog,
+    compile_episode, draw, effects, expression_transition, fit, load_manifest, render,
+    stand, subtitle_timing, transition_names, register_transition, verify, action_names)
+from motionkit2d.quality import validate_graph, validate_frames, validate_attachment, validate_audio, validate_glyphs
+from motionkit2d.scene_graph import compose, inverse_point
+from motionkit2d.visual_effects import EffectRegistry, chain, blur, vignette
+
+ROOT=Path(__file__).resolve().parents[1]
+
+
+def box(color,width=10,height=10):
+    return lambda im,f:draw.rect(draw.draw(im),0,0,width,height,0,color)
+
+
+class CharacterTests(unittest.TestCase):
+    def test_builder_independent_appearance_and_render(self):
+        builder=CharacterBuilder(outfit='hoodie',head_shape='oval',view='front',accessories=('glasses',))
+        variants=[]
+        for hairstyle in ('short','long','none','curly','bangs','bun','ponytail'):
+            actor=builder.with_appearance(hairstyle=hairstyle).build(transform=Transform(100,250))
+            im=Image.new('RGB',(400,600)); actor.draw(im,0); variants.append(im.tobytes())
+        self.assertEqual(len(set(variants)),7)
+        self.assertEqual(builder.appearance.hairstyle,'short')
+        for config in ({'outfit':'bad'},{'build':float('nan')},{'accessories':('bad',)}):
+            with self.assertRaises(ValueError): Appearance(**config)
+
+    def test_face_transition_and_gaze_affect_pixels(self):
+        before=Face('sad',gaze=(-1,0),tears=.7); after=Face('happy',gaze=(1,0))
+        change=expression_transition(before,after,.5,start=1)
+        self.assertEqual(change(0).values(),before.values())
+        self.assertEqual(change(2).values(),after.values())
+        middle=change(1.25)
+        np.testing.assert_allclose(middle.values(),np.mean([before.values(),after.values()],axis=0))
+        images=[]
+        for face in (before,after,Face(blink=True),Face(gaze=(1,1))):
+            actor=Character(face=face,transform=Transform(80,240))
+            im=Image.new('RGB',(320,520)); actor.draw(im,0); images.append(im.tobytes())
+        self.assertEqual(len(set(images)),4)
+
+    def test_actions_are_finite_and_random_access(self):
+        for name in action_names():
+            clip=Action(name)
+            for appearance in (Appearance(),Appearance(torso=1.3,legs=.8)):
+                for t in (0,.17,.5,1.3):
+                    pose=clip.pose(t,appearance)
+                    self.assertEqual(pose.joints.keys(),stand().joints.keys())
+                    self.assertTrue(np.isfinite(list(pose.joints.values())).all(),name)
+                    self.assertEqual(pose,clip.pose(t,appearance))
+
+    def test_perform_preserves_body_legs_and_overrides_arms(self):
+        actor=Character().perform(body='walk',arms='texting',face='anxious')
+        t=.23; j=actor.pose(t).joints; base=Action('walk').pose(t,actor.appearance).joints
+        for key in ('hip','knee_left','knee_right','foot_left','foot_right'):
+            self.assertEqual(j[key],base[key])
+        self.assertNotEqual(j['hand_right'],base['hand_right'])
+        self.assertEqual(actor.face(t).expression,'anxious')
+
+    def test_phone_anchor_and_spatial_environment(self):
+        actor=Character(transform=Transform(100,250,.8)).perform(body='walk',arms='texting')
+        phone=Attachment(Prop(catalog.get('electronics.phone'),transform=Transform(scale=.2)), 'grip',actor,'hand_right',release=1)
+        self.assertTrue(all(f.status=='PASS' for f in validate_attachment(phone,times=(0,.3,1))))
+        room=Bedroom(width=640,height=360)
+        actor.move_to(room.anchor('bedside')).sit_on(room.object('bed'))
+        np.testing.assert_allclose(actor.anchor('hip',0),room.object('bed').anchor('seat',0))
+        self.assertTrue(room.walk_regions[0].contains(room.anchor('center')))
+
+
+class SceneGraphTests(unittest.TestCase):
+    def test_transform_composition_inverse_with_reflection(self):
+        for flip in (False,True):
+            parent=Transform(30,90,1.7,30,flip); child=Transform(-20,10,.7,-20,True)
+            total=compose(parent,child)
+            for point in ((0,0),(3,7),(-9,20)):
+                np.testing.assert_allclose(total.point(point),parent.point(child.point(point)),atol=1e-10)
+                np.testing.assert_allclose(inverse_point(total,total.point(point)),point,atol=1e-10)
+
+    def test_hierarchy_group_opacity_z_order_and_clip(self):
+        graph=SceneGraph([Node('root',transform=Transform(20,20),opacity=.5),
+            Node('red',box('#FF0000',20,20),parent='root',clip=Rect(0,0,10,20)),
+            Node('blue',box('#0000FF',5,5),parent='root',transform=Transform(5,5),z_index=2)])
+        image=Video([Scene('x',1,graph)],width=64,height=64).frame(0)
+        self.assertTrue(120<=image.getpixel((23,23))[0]<=135)
+        self.assertTrue(120<=image.getpixel((27,27))[2]<=135)
+        self.assertEqual(image.getpixel((35,30)),draw.rgb('#07090B'))
+
+    def test_character_negative_local_coordinates_survive_node_transform(self):
+        graph=SceneGraph([Node('actor',Character(),transform=Transform(70,230))])
+        image=Video([Scene('x',1,graph)],width=160,height=260).frame(0)
+        self.assertNotEqual(image.getpixel((70,30)),draw.rgb('#07090B'))
+
+    def test_camera_leaves_hud_still_and_world_moves(self):
+        def graph(camera):
+            return SceneGraph([Node('world',box('#FF0000'),transform=Transform(20,20)),
+                Node('hud',box('#00FF00'),transform=Transform(50,5),screen_space=True)],camera=camera)
+        a=Video([Scene('a',1,graph(Camera2D(32,32)))],width=64,height=64).frame(0)
+        b=Video([Scene('b',1,graph(Camera2D(22,32)))],width=64,height=64).frame(0)
+        self.assertEqual(a.getpixel((53,8)),b.getpixel((53,8)))
+        self.assertEqual(a.getpixel((23,23)),(255,0,0))
+        self.assertEqual(b.getpixel((33,23)),(255,0,0))
+        self.assertNotEqual(a.getpixel((23,23)),b.getpixel((23,23)))
+
+    def test_camera_coordinate_roundtrip_and_framing(self):
+        camera=Camera2D(10,30,2,35)
+        for point in ((0,0),(10,-20),(300,400)):
+            np.testing.assert_allclose(camera.screen_to_world(camera.world_to_screen(point,640,360),640,360),point,atol=1e-10)
+        b=[Rect(20,30,100,200),Rect(300,20,100,210)]
+        camera=Camera2D().frame_subjects(b,640,360,padding=20)
+        for bounds in b:
+            for corner in (bounds.anchor(0,0),bounds.anchor(1,1)):
+                x,y=camera.world_to_screen(corner,640,360)
+                self.assertTrue(19.999<=x<=620.001 and 19.999<=y<=340.001)
+        self.assertEqual(camera.impulse(2,start=0,duration=1),camera)
+
+    def test_invalid_graph_rejected(self):
+        for nodes in ([Node('x'),Node('x')],[Node('x',parent='missing')],
+                      [Node('a',parent='b'),Node('b',parent='a')]):
+            with self.assertRaises(ValueError): SceneGraph(nodes)
+
+    def test_inferred_bounds_include_pose_and_intrinsic_transform(self):
+        actor=Character(transform=Transform(20,230,.8)).perform(body='lie_down')
+        graph=SceneGraph([Node('actor',actor,transform=Transform(10,10))])
+        bounds=graph.world_bounds('actor',.5)
+        for point in actor.pose(.5).joints.values():
+            self.assertTrue(bounds.contains(compose(Transform(10,10),actor.world_transform(.5)).point(point)))
+
+
+class AnimationTests(unittest.TestCase):
+    def test_easing_endpoints_and_overshoot(self):
+        for ease in ('back','bounce','elastic','spring'):
+            self.assertAlmostEqual(effects.curve(0,ease),0)
+            self.assertAlmostEqual(effects.curve(1,ease),1)
+        self.assertGreater(max(effects.curve(x/100,'back') for x in range(101)),1)
+        for x in np.linspace(0,1,20):
+            self.assertTrue(effects.tween(x,0,1,'#000000','#FFFFFF',ease='elastic').startswith('#'))
+
+    def test_all_transition_endpoints_and_custom(self):
+        register_transition('test.checker',lambda a,b,p:Image.blend(a,b,p))
+        a=Image.new('RGB',(80,48),'red'); b=Image.new('RGB',(80,48),'blue')
+        for kind in transition_names():
+            tr=Transition(kind)
+            self.assertEqual(tr.combine(a,b,0).tobytes(),a.tobytes(),kind)
+            self.assertEqual(tr.combine(a,b,1).tobytes(),b.tobytes(),kind)
+            self.assertEqual(tr.combine(a,b,.5).size,a.size)
+
+    def test_effect_chain_registry_and_alpha(self):
+        registry=EffectRegistry(); registry.register('project.blur',blur)
+        source=Image.new('RGBA',(40,40)); source.paste((255,0,0,255),(10,10,30,30))
+        result=chain(registry.create('project.blur',radius=1),vignette)(source,0)
+        self.assertEqual(result.getpixel((0,0))[3],0)
+        self.assertGreater(result.getpixel((9,20))[3],0)
+        with self.assertRaises(ValueError): registry.register('project.blur',blur)
+
+    def test_text_unicode_timing_and_random_access(self):
+        for preset in ('typewriter','word','karaoke','kinetic_slam','ghost_echo','fade'):
+            text=AnimatedText('Đa\u0323̆ng Minh Ta\u0300i',preset=preset,x=10,y=10,width=280,height=100,size=26,stroke=1)
+            snapshots={}
+            for t in (0,.1,.2,1,2.49,2.5):
+                im=Image.new('RGB',(600,240)); text.draw(im,t); snapshots[t]=im.tobytes()
+            for t in reversed(snapshots):
+                im=Image.new('RGB',(600,240)); text.draw(im,t)
+                self.assertEqual(im.tobytes(),snapshots[t])
+            self.assertNotEqual(snapshots[1],snapshots[2.5])
+        cues=subtitle_timing('Một hai ba bốn năm sáu bảy tám chín',words_per_line=4)
+        self.assertEqual(len(cues),3)
+        self.assertEqual(cues[0].end,cues[1].start)
+
+    def test_composition_and_qc_detect_actual_failures(self):
+        safe=SafeZone(.1,.05,.2,.2).rect(1000,500)
+        self.assertEqual(safe,Rect(100,25,700,375))
+        cells=arrange(4,safe,columns=2)
+        transform=fit(Rect(-10,-20,100,200),cells[0])
+        self.assertTrue(cells[0].contains(transform.point((-10,-20))))
+        graph=SceneGraph([Node('actor',bounds=Rect(0,0,50,50)),
+            Node('text',AnimatedText('Đọc nhanh quá nhiều chữ',width=120,height=100,hold=.1,size=12),bounds=Rect(0,0,120,100),role='text')])
+        findings=validate_graph(graph,100,100)
+        self.assertTrue({'safe_zone','reading_time','text_overlap'}<={f.check for f in findings if f.status=='FAIL'})
+        frames=validate_frames([Image.new('RGB',(10,10)),Image.new('RGB',(10,10),'white')])
+        self.assertEqual({f.check for f in frames},{'black_frame','flash','motion_jump'})
+        glyph=validate_glyphs('Tiếng Việt',draw.FONT_DIR/'LiberationSans-Regular.ttf')
+        self.assertIn(glyph.status,{'PASS','NOT TESTED'})
+
+
+class ManifestTests(unittest.TestCase):
+    def test_json_demo_random_access(self):
+        video=load_manifest(ROOT/'examples'/'episode.json')
+        self.assertEqual(video.frame_count,132)
+        indices=[0,24,60,65,72,90,131]
+        expected={i:video.frame(i).tobytes() for i in indices}
+        random.Random(42).shuffle(indices)
+        for i in indices: self.assertEqual(video.frame(i).tobytes(),expected[i])
+
+    def test_manifest_errors_paths_presets_and_tracks(self):
+        data={'schema_version':1,'video':{'width':64,'height':64,'fps':10},'scenes':[{'seconds':1,'nodes':[{'id':'x','type':'prop','asset':'food.cup'}]}]}
+        for modify in (lambda d:d.update(schema_version=2),lambda d:d.update(unknown=1),
+            lambda d:d['scenes'][0]['nodes'][0].update(asset='unknown.asset'),
+            lambda d:d['scenes'][0]['nodes'][0].update(preset_ref='missing'),
+            lambda d:d['scenes'][0]['nodes'][0].update(parent='missing'),
+            lambda d:d['scenes'][0]['nodes'][0].update(transform={'scale':-1})):
+            bad=copy.deepcopy(data); modify(bad)
+            with self.assertRaises(ManifestError): compile_episode(bad)
+        data['audio']=[{'path':'sound.wav'}]
+        video=compile_episode(data,base_dir=ROOT/'examples')
+        self.assertEqual(video.audio[0].path,ROOT/'examples'/'sound.wav')
+        with tempfile.TemporaryDirectory() as folder:
+            path=Path(folder)/'bad.json'
+            for text in ('{"schema_version":1,"schema_version":1}','{"schema_version":NaN}'):
+                path.write_text(text,encoding='utf-8')
+                with self.assertRaises(ManifestError): load_manifest(path)
+
+    def test_manifest_attachment_inherits_nested_target_transform(self):
+        data={'schema_version':1,'video':{'width':300,'height':300},'scenes':[{'seconds':1,'nodes':[
+            {'id':'group','transform':{'x':80,'y':260,'rotation':12,'scale':.8}},
+            {'id':'actor','type':'character','parent':'group','perform':{'body':'walk','arms':'texting'}},
+            {'id':'phone','type':'prop','asset':'electronics.phone','transform':{'scale':.2},
+             'attach':{'target':'actor','anchor':'hand_right','child_anchor':'grip','release':.7}}]}]}
+        video=compile_episode(data); graph=video.scenes[0].paint
+        phone=graph.nodes['phone'].content; actor=graph.bind('actor')
+        for t in (0,.2,.7): np.testing.assert_allclose(phone.anchor('grip',t),actor.anchor('hand_right',t),atol=1e-8)
+        self.assertEqual(phone.world_transform(.7),phone.world_transform(1))
+
+    def test_external_catalog_requires_explicit_adapter(self):
+        from motionkit2d import PresetLibrary
+        with tempfile.TemporaryDirectory() as folder:
+            path=Path(folder)/'catalog.json'
+            path.write_text(json.dumps({'category':'characters','presets':[{'id':'project.actor','capability':'reusable','params':{'appearance':{'hairstyle':'bun'}}}]}),encoding='utf-8')
+            library=PresetLibrary().load_catalog(path)
+            with self.assertRaises(ValueError): library.resolve('project.actor')
+            library.register_adapter('characters',lambda p:CharacterBuilder(**p['params']['appearance']).build())
+            self.assertEqual(library.resolve('project.actor').appearance.hairstyle,'bun')
+            self.assertTrue(library.describe()[0]['adapter_registered'])
+
+
+class SignalTests(unittest.TestCase):
+    def test_click_beat_estimate_and_silence(self):
+        rate=22050; pcm=np.zeros(rate*5)
+        for time in np.arange(.25,5,.5):
+            start=round(time*rate); pcm[start:start+220]=np.hanning(220)*.9
+        result=analyze_samples(pcm,rate)
+        self.assertAlmostEqual(result['beats'].bpm,120,delta=2)
+        self.assertAlmostEqual(result['beats'].nearest(1.3),1.25,delta=.03)
+        self.assertEqual(result['clipped_samples'],0)
+        silent=analyze_samples(np.zeros(rate),rate)
+        self.assertIsNone(silent['beats'].bpm)
+        self.assertEqual(silent['beats'].times,())
+
+
+@unittest.skipUnless(shutil.which('ffmpeg') and shutil.which('ffprobe'),'FFmpeg required')
+class ExportTests(unittest.TestCase):
+    def test_audio_trim_loop_envelope_fades_and_voice_duck(self):
+        with tempfile.TemporaryDirectory() as folder:
+            folder=Path(folder); rate=48000
+            tone=(np.sin(np.arange(rate)*2*np.pi*440/rate)*10000).astype('<i2')
+            path=folder/'tone.wav'
+            with wave.open(str(path),'wb') as file:
+                file.setparams((1,2,rate,0,'NONE','not compressed')); file.writeframes(tone.tobytes())
+            video=Video([Scene('audio',2,box('#808080'))],width=64,height=64,fps=10,audio=[
+                AudioCue(path,volume=.5,source_offset=.2,duration=.4,loop=True,kind='bgm',ducking=.2,fade_in=.15,fade_out=.2,envelope=((0,1),(2,.8))),
+                AudioCue(path,start=.6,volume=0,duration=.5,kind='voice')])
+            output=render(video,folder/'mixed.mp4',backend='cpu',encoder='cpu')
+            verify(video,output,audio=True)
+            raw=subprocess.check_output(['ffmpeg','-v','error','-i',str(output),'-vn','-f','f32le','-ar',str(rate),'-ac','1','pipe:1'])
+            pcm=np.frombuffer(raw,dtype='<f4')
+            rms=lambda a,b:float(np.sqrt(np.mean(pcm[round(a*rate):round(b*rate)]**2)))
+            self.assertGreater(rms(.3,.5),4*rms(.7,.9))
+            self.assertGreater(rms(1.2,1.4),3*rms(.7,.9))
+            self.assertLess(rms(.01,.04),rms(.3,.5)*.4)
+            self.assertLess(rms(1.96,1.99),rms(1.2,1.4)*.4)
+            self.assertEqual(validate_audio(output)[0].status,'PASS')
+
+    def test_clipping_does_not_cancel_between_stereo_channels(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path=Path(folder)/'stereo.wav'
+            pcm=np.tile(np.array([32767,-32768],dtype='<i2'),(4800,1))
+            with wave.open(str(path),'wb') as file:
+                file.setparams((2,2,48000,0,'NONE','not compressed')); file.writeframes(pcm.tobytes())
+            self.assertEqual(validate_audio(path)[0].status,'FAIL')
+
+    def test_overlapping_voice_windows_duck_once_and_fade_to_zero(self):
+        with tempfile.TemporaryDirectory() as folder:
+            folder=Path(folder); rate=48000
+            path=folder/'tone.wav'
+            pcm=(np.sin(np.arange(rate)*2*np.pi*440/rate)*10000).astype('<i2')
+            with wave.open(str(path),'wb') as file:
+                file.setparams((1,2,rate,0,'NONE','not compressed')); file.writeframes(pcm.tobytes())
+            video=Video([Scene('x',1,box('#808080'))],width=40,height=40,fps=10,audio=[
+                AudioCue(path,volume=.5,kind='bgm',ducking=.4),
+                AudioCue(path,start=.2,volume=0,duration=.5,kind='voice'),
+                AudioCue(path,start=.4,volume=0,duration=.5,kind='voice')])
+            output=render(video,folder/'duck.mp4',backend='cpu',encoder='cpu')
+            raw=subprocess.check_output(['ffmpeg','-v','error','-i',str(output),'-vn','-ac','1','-ar',str(rate),'-f','f32le','pipe:1'])
+            values=np.frombuffer(raw,dtype='<f4')
+            rms=lambda a,b:float(np.sqrt(np.mean(values[round(a*rate):round(b*rate)]**2)))
+            self.assertAlmostEqual(rms(.28,.35)/rms(.5,.6),1,delta=.1)
+
+    def test_json_parallel_render_cli_and_decode(self):
+        with tempfile.TemporaryDirectory() as folder:
+            folder=Path(folder); manifest=folder/'episode.json'
+            data={'schema_version':1,'video':{'width':80,'height':64,'fps':10},'scenes':[{'seconds':.5,'nodes':[{'id':'cup','type':'prop','asset':'food.cup','transform':{'scale':.5}}]}]}
+            manifest.write_text(json.dumps(data),encoding='utf-8')
+            output=folder/'episode.mp4'
+            completed=subprocess.run([__import__('sys').executable,'-m','motionkit2d',str(manifest),'--output',str(output),
+                '--workers','2','--backend','cpu','--encoder','cpu'],capture_output=True,text=True)
+            self.assertEqual(completed.returncode,0,completed.stderr)
+            self.assertEqual(verify(load_manifest(manifest),output)['decode'],'ok')
+
+
+class GPUCompatibilityTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from motionkit2d import gpu_info
+        info=gpu_info()
+        if not info['available']: raise unittest.SkipTest(info['reason'])
+
+    def test_new_transition_cpu_compositor_gpu_upload(self):
+        from motionkit2d.gpu import GPUFrames
+        video=Video([Scene('a',1,box('#AABBCC',50,40)),
+            Scene('b',1,box('#DDAACC',35,40),Transition('iris',.4,mode='overlap'))],width=80,height=64,fps=10)
+        with GPUFrames(video) as gpu:
+            for i in (6,7,9):
+                observed=np.asarray(Image.frombytes('RGB',(80,64),gpu.frame(i))).astype(int)
+                expected=np.asarray(video.frame(i)).astype(int)
+                self.assertLessEqual(np.max(np.abs(observed-expected)),3)
+
+
+if __name__=='__main__': unittest.main()

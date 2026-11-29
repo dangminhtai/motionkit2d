@@ -43,16 +43,21 @@ class Transition:
     mode: str = 'freeze'
 
     def __post_init__(self):
+        from .transitions import transition_names
         if self.mode not in {'freeze','overlap'}:
             raise ValueError('Transition mode must be freeze or overlap')
-        if self.kind not in {'crossfade','dip','slide'}:
-            raise ValueError('Transition kind must be crossfade, dip, or slide')
+        if self.kind not in transition_names():
+            raise ValueError(f'Unknown transition: {self.kind}')
         if not isfinite(self.seconds) or self.seconds<=0:
             raise ValueError('Transition seconds must be positive and finite')
         curve(0,self.ease)
 
     def combine(self,previous,current,p):
         amount=curve(p,self.ease)
+        amount=max(0,min(1,amount))
+        if self.kind not in {'crossfade','dip','slide'}:
+            from .transitions import combine
+            return combine(self.kind,previous,current,amount)
         if self.kind=='crossfade':
             return Image.blend(previous,current,amount)
         if self.kind=='dip':

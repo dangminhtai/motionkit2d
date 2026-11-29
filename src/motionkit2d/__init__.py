@@ -9,8 +9,19 @@ from .cues import Cues
 from .audio import AudioCue
 from .layout import Layout, Rect, TextBlock, text_block
 from .gpu import GPUCanvas, GPUUnavailable, gpu_info
+from .characters import Face, expression_transition, CharacterBuilder, Action, Performance, action_names
+from .scene_graph import Node, SceneGraph
+from .camera import Camera2D
+from .environments import Environment, Bedroom, Cafe, Study, Park, LivingRoom, Street
+from .composition import SafeZone, fit, arrange, composition, overlaps
+from .visual_effects import EffectRegistry, effects_registry, chain
+from .transitions import register_transition, transition_names
+from .typography import AnimatedText, Subtitle, subtitle_timing, reading_time
+from .audio_analysis import BeatMap, analyze_audio, analyze_samples
+from .compiler import ManifestError, compile_episode, load_manifest
+from .preset_library import PresetLibrary
 
-__version__ = '0.3.0'
+__version__ = '0.4.0'
 
 __all__ = [
     'Frame','Key','Scene','Track','Transition','Video','assets','draw','effects',
@@ -19,4 +30,10 @@ __all__ = [
     'reach','sit','pose_transition','Asset','Registry','catalog','Cues','AudioCue',
     'Layout','Rect','TextBlock','text_block','frame_strip',
     'GPUCanvas','GPUUnavailable','gpu_info',
+    'Face','expression_transition','CharacterBuilder','Action','Performance','action_names',
+    'Node','SceneGraph','Camera2D','Environment','Bedroom','Cafe','Study','Park','LivingRoom','Street',
+    'SafeZone','fit','arrange','composition','overlaps','EffectRegistry','effects_registry','chain',
+    'register_transition','transition_names','AnimatedText','Subtitle','subtitle_timing','reading_time',
+    'BeatMap','analyze_audio','analyze_samples','ManifestError','compile_episode','load_manifest',
+    'PresetLibrary',
 ]

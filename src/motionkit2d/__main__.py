@@ -10,7 +10,7 @@ from . import Video, render, save_frame, storyboard, verify, frame_strip, catalo
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('project',type=Path,nargs='?',help='Python file defining VIDEO = Video(...)')
+    parser.add_argument('project',type=Path,nargs='?',help='Python VIDEO project or schema_version=1 JSON manifest')
     parser.add_argument('--catalog',action='store_true',help='List bundled assets as JSON')
     parser.add_argument('--output',type=Path)
     parser.add_argument('--audio',type=Path,help='Optional soundtrack source')
@@ -45,12 +45,17 @@ def main():
     if args.audio and any((args.frame is not None,args.storyboard,args.verify,args.strip)):
         parser.error('--audio is only used when rendering MP4')
     project_path=args.project.resolve()
-    sys.path.insert(0,str(project_path.parent))
-    try:
-        project=runpy.run_path(str(project_path))
-    finally:
-        sys.path.pop(0)
-    video=project.get('VIDEO')
+    if project_path.suffix.lower()=='.json':
+        from .compiler import load_manifest, ManifestError
+        try: video=load_manifest(project_path)
+        except ManifestError as error: parser.error(str(error))
+    else:
+        sys.path.insert(0,str(project_path.parent))
+        try:
+            project=runpy.run_path(str(project_path))
+        finally:
+            sys.path.pop(0)
+        video=project.get('VIDEO')
     if not isinstance(video,Video):
         parser.error('The project must expose VIDEO = Video(...)')
     base=Path('output')/args.project.stem

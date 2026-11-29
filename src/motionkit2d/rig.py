@@ -44,11 +44,23 @@ class Appearance:
     torso: float = 1
     legs: float = 1
     head: float = 1
+    outfit: str = 'shirt'
+    accessories: tuple = ()
+    head_shape: str = 'round'
+    build: float = 1
+    view: str = 'profile'
+    hands: str = 'open'
 
     def __post_init__(self):
-        if self.hairstyle not in {'short','long','none'}:
-            raise ValueError('hairstyle: short, long, none')
-        if any(not isfinite(v) or v<=0 for v in (self.torso,self.legs,self.head)):
+        if self.hairstyle not in {'short','long','none','curly','bangs','bun','ponytail'}:
+            raise ValueError('Unknown hairstyle')
+        if self.outfit not in {'shirt','jacket','hoodie','dress'} or self.head_shape not in {'round','oval','square'}:
+            raise ValueError('Unknown outfit or head shape')
+        if self.view not in {'front','profile','back'} or self.hands not in {'open','fist','point','hold'}:
+            raise ValueError('Unknown view or hand pose')
+        if set(self.accessories)-{'glasses','headphones','hat','watch'}:
+            raise ValueError('Unknown accessory')
+        if any(not isfinite(v) or v<=0 for v in (self.torso,self.legs,self.head,self.build)):
             raise ValueError('Body proportions must be finite and positive')
 
 
@@ -129,10 +141,38 @@ def pose_transition(t, start, end, before, after, *, ease='smooth'):
 
 
 class Character:
-    def __init__(self, appearance=None, *, pose=None, transform=Transform()):
+    def __init__(self, appearance=None, *, pose=None, transform=Transform(), face=None):
+        from .characters.expressions import Face
         self.appearance=appearance or Appearance()
         self.pose=pose if pose is not None else stand(self.appearance)
         self.transform=transform
+        self.face=face or Face()
+        self.view=self.appearance.view
+
+    def perform(self, **channels):
+        from .characters.actions import Performance
+        performance=Performance(self.appearance,**channels)
+        self.pose=performance.pose
+        self.face=performance.face
+        body=performance.channels['body']
+        if body and body.name=='turn': self.view=lambda t:'front' if t*body.speed<.3 else 'profile' if t*body.speed<.7 else 'back'
+        elif body and body.name=='walk_away': self.view='back'
+        return self
+
+    def move_to(self, point):
+        from dataclasses import replace
+        old=self.transform
+        self.transform=lambda t:replace(sample(old,t),x=sample(point,t)[0],y=sample(point,t)[1])
+        return self
+
+    def sit_on(self, prop, *, t=0):
+        from dataclasses import replace
+        self.pose=sit(self.appearance)
+        tr=self.world_transform(t)
+        seat=prop.anchor('seat',t)
+        dx,dy=tr.vector(self.local_anchor('hip',t))
+        self.transform=replace(tr,x=seat[0]-dx,y=seat[1]-dy)
+        return self
 
     def world_transform(self,t):
         return sample(self.transform,t)
@@ -142,6 +182,16 @@ class Character:
 
     def anchor(self,name,t):
         return self.world_transform(t).point(self.local_anchor(name,t))
+
+    def bounds(self,t):
+        from .layout import Rect
+        j=sample(self.pose,t).joints
+        points=list(j.values()); hx,hy=j['head']; a=self.appearance
+        points.extend([(hx-40*a.head,hy-35*a.head),(hx+40*a.head,hy+40*a.head),
+            (j['hip'][0]-19*a.build,j['hip'][1]+(34 if a.outfit=='dress' else 5)),
+            (j['hip'][0]+19*a.build,j['hip'][1]+(34 if a.outfit=='dress' else 5))])
+        xs,ys=zip(*points)
+        return Rect(min(xs)-8,min(ys)-8,max(xs)-min(xs)+16,max(ys)-min(ys)+16)
 
     def draw(self,im,t,*,transform=None):
         tr=transform or self.world_transform(t)
@@ -160,19 +210,47 @@ class Character:
             draw.line(d,[tr.point((foot[0]-5,foot[1])),tr.point((foot[0]+10,foot[1]))],
                       '#1C2837',9*tr.scale,True)
         hip=j['hip']; sl=j['shoulder_left']; sr=j['shoulder_right']
-        draw.polygon(d,[tr.point(p) for p in [sl,sr,(hip[0]+19,hip[1]+5),
-                                            (hip[0]-19,hip[1]+5)]],a.shirt)
-        disc(j['head'],20*a.head,a.skin)
+        width=19*a.build
+        hem=hip[1]+(34 if a.outfit=='dress' else 5)
+        draw.polygon(d,[tr.point(p) for p in [sl,sr,(hip[0]+width,hem),
+                                            (hip[0]-width,hem)]],a.shirt)
+        if a.outfit=='jacket':
+            draw.line(d,[tr.point(((sl[0]+sr[0])/2,sl[1])),tr.point((hip[0],hem))],'#E3DFD0',3*tr.scale)
+        if a.outfit=='hoodie':
+            draw.line(d,[tr.point((sl[0]+8,sl[1]+2)),tr.point((sr[0]-8,sr[1]+2))],'#D5D9E2',8*tr.scale,True)
         hx,hy=j['head']
+        if a.head_shape=='square':
+            draw.polygon(d,[tr.point((hx+x*a.head,hy+y*a.head)) for x,y in [(-18,-18),(18,-18),(18,18),(-18,18)]],a.skin)
+        elif a.head_shape=='oval':
+            draw.polygon(d,[tr.point((hx+17*a.head*cos(i*pi/16),hy+24*a.head*sin(i*pi/16))) for i in range(32)],a.skin)
+        else: disc(j['head'],20*a.head,a.skin)
         if a.hairstyle!='none':
             draw.polygon(d,[tr.point((hx+x*a.head,hy+y*a.head)) for x,y in
                 [(-20,2),(-21,-10),(-10,-22),(10,-22),(22,-10),(19,-2),(5,-10),(-10,-6)]],a.hair)
             if a.hairstyle=='long':
                 draw.line(d,[tr.point((hx-17,hy-2)),tr.point((hx-23,hy+31))],a.hair,12*tr.scale,True)
-        disc((hx+9,hy+1),1.8,'#273447')
-        draw.line(d,[tr.point((hx+7,hy+10)),tr.point((hx+13,hy+9))],'#9E5D53',1.4*tr.scale)
+            if a.hairstyle=='curly':
+                for x,y in [(-18,-12),(-9,-21),(3,-23),(15,-17)]: disc((hx+x*a.head,hy+y*a.head),8*a.head,a.hair)
+            if a.hairstyle=='bun': disc((hx-19*a.head,hy-20*a.head),10*a.head,a.hair)
+            if a.hairstyle=='ponytail':
+                draw.line(d,[tr.point((hx-18*a.head,hy-12*a.head)),tr.point((hx-32*a.head,hy+24*a.head))],a.hair,12*tr.scale*a.head,True)
+            if a.hairstyle=='bangs':
+                draw.polygon(d,[tr.point((hx+x*a.head,hy+y*a.head)) for x,y in [(-18,-9),(20,-12),(12,4),(0,-3),(-10,5)]],a.hair)
+        sample(self.face,t).draw(im,tr,j['head'],a.head,sample(self.view,t))
+        if 'glasses' in a.accessories:
+            draw.line(d,[tr.point((hx-12,hy+2)),tr.point((hx+17,hy+2))],'#303D58',2*tr.scale)
+        if 'headphones' in a.accessories:
+            draw.line(d,[tr.point((hx-20,hy+4)),tr.point((hx-20,hy-18)),tr.point((hx+20,hy-18)),tr.point((hx+20,hy+4))],'#A9B4D7',5*tr.scale)
+        if 'hat' in a.accessories:
+            draw.line(d,[tr.point((hx-24,hy-15)),tr.point((hx+27,hy-15))],'#526D8F',8*tr.scale)
         limb(['shoulder_right','elbow_right','hand_right'],a.skin,10)
-        disc(j['hand_right'],5.5,a.skin)
+        for side in ('left','right'):
+            hand=j['hand_'+side]
+            disc(hand,6 if a.hands=='fist' else 5.5,a.skin)
+            if a.hands in {'open','point'}:
+                draw.line(d,[tr.point(hand),tr.point((hand[0]+9,hand[1]-3))],a.skin,3*tr.scale,True)
+        if 'watch' in a.accessories:
+            disc(j['hand_left'],6,'#E6C375')
 
 
 class Prop:
@@ -190,6 +268,10 @@ class Prop:
 
     def local_anchor(self,name,t):
         return self.asset.anchors[name]
+
+    def bounds(self,t):
+        from .layout import Rect
+        return Rect(0,0,*self.asset.size)
 
     def anchor(self,name,t):
         return self.world_transform(t).point(self.local_anchor(name,t))
@@ -233,8 +315,11 @@ class Attachment:
     def local_anchor(self,name,t):
         return self.child.local_anchor(name,t)
 
+    def bounds(self,t):
+        return self.child.bounds(t)
+
     def anchor(self,name,t):
         return self.world_transform(t).point(self.local_anchor(name,t))
 
-    def draw(self,im,t):
-        self.child.draw(im,t,transform=self.world_transform(t))
+    def draw(self,im,t,*,transform=None):
+        self.child.draw(im,t,transform=transform or self.world_transform(t))

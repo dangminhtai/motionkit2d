@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "video": {"width": 640, "height": 360, "fps": 24},
+  "presets": {
+    "student": {
+      "type": "character",
+      "appearance": {"hairstyle": "curly", "outfit": "hoodie", "accessories": ["glasses"], "view": "front"},
+      "face": {"expression": "anxious", "gaze": [0.4, 0.2]},
+      "perform": {"body": "breathe", "arms": "texting", "head": "nod"}
+    }
+  },
+  "scenes": [
+    {
+      "name": "Một tin nhắn mới",
+      "seconds": 3,
+      "environment": {"kind": "study", "theme": "warm", "time_of_day": "night"},
+      "camera": {"x": {"keys": [{"time": 0, "value": 320}, {"time": 3, "value": 332}]}, "y": 180, "scale": 1.08},
+      "nodes": [
+        {"id": "student", "preset_ref": "student", "transform": {"x": 260, "y": 302, "scale": 0.85}, "z_index": 20},
+        {"id": "phone", "type": "prop", "asset": "electronics.phone", "transform": {"scale": 0.18},
+          "attach": {"target": "student", "anchor": "hand_right", "child_anchor": "grip"}, "z_index": 21},
+        {"id": "caption", "type": "text", "screen_space": true,
+          "text": {"content": "Một tin nhắn mới", "preset": "typewriter", "x": 40, "y": 24, "width": 560, "height": 60, "size": 28, "enter": 0.7, "hold": 2, "exit": 0.3}}
+      ]
+    },
+    {
+      "name": "Chào ngày mới",
+      "seconds": 3,
+      "transition": {"kind": "iris", "seconds": 0.5, "mode": "overlap"},
+      "environment": {"kind": "park", "time_of_day": "day"},
+      "nodes": [
+        {"id": "student", "preset_ref": "student", "face": {"expression": "happy"}, "perform": {"body": "walk", "arms": "wave"},
+          "transform": {"x": {"keys": [{"time": 0, "value": 200}, {"time": 3, "value": 380}]}, "y": 302, "scale": 0.85}, "z_index": 20},
+        {"id": "caption", "type": "text", "screen_space": true,
+          "text": {"content": "Chào ngày mới", "preset": "kinetic_slam", "color": "#233B50", "x": 40, "y": 24, "width": 560, "height": 60, "size": 28, "enter": 0.3, "hold": 2.4, "exit": 0.3}}
+      ]
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 """Sample motion and composite art at an arbitrary timestamp."""
 from bisect import bisect_right
 from dataclasses import dataclass
-from math import cos, pi, sin
+from math import cos, pi, sin, exp, isfinite
 
 from PIL import Image
 
@@ -22,13 +22,24 @@ def curve(progress, easing='smooth'):
             return 1-(1-p)**2
         case 'in_out':
             return (1-cos(pi*p))/2
+        case 'back':
+            return 1+2.70158*(p-1)**3+1.70158*(p-1)**2
+        case 'bounce':
+            if p<1/2.75: return 7.5625*p*p
+            if p<2/2.75: return 7.5625*(p-1.5/2.75)**2+.75
+            if p<2.5/2.75: return 7.5625*(p-2.25/2.75)**2+.9375
+            return 7.5625*(p-2.625/2.75)**2+.984375
+        case 'elastic':
+            return p if p in (0,1) else 2**(-10*p)*sin((p*10-.75)*2*pi/3)+1
+        case 'spring':
+            return p if p in (0,1) else (1-exp(-7*p)*cos(12*p))/(1-exp(-7)*cos(12))
         case _:
             raise ValueError(f'Unknown easing {easing!r}')
 
 
 def _interpolate(start,end,p):
     if isinstance(start,str) and isinstance(end,str):
-        return mix(start,end,p)
+        return mix(start,end,clamp(p))
     if isinstance(start,tuple) and isinstance(end,tuple):
         return tuple(_interpolate(a,b,p) for a,b in zip(start,end,strict=True))
     return start+(end-start)*p
@@ -58,7 +69,7 @@ class Track:
     def __init__(self,*keys):
         self.keys=tuple(keys)
         self.times=tuple(key.time for key in self.keys)
-        if not keys or any(a>=b for a,b in zip(self.times,self.times[1:])):
+        if not keys or any(not isfinite(t) for t in self.times) or any(a>=b for a,b in zip(self.times,self.times[1:])):
             raise ValueError('Track requires one or more keys in strictly increasing order')
         for key in self.keys:
             curve(0,key.ease)

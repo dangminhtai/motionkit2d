@@ -480,6 +480,10 @@ class GPUFrames:
         v=self.video
         slot=bisect_right(v.starts,index)-1
         offset=index-v.starts[slot]
+        transition=v.scenes[slot].transition
+        if transition and offset<v.transitions[slot] and (transition.kind not in {'crossfade','dip','slide'} or transition.ease in {'back','bounce','elastic','spring'}):
+            # New/custom transitions share the CPU compositor, then upload.
+            return self.from_image(v._frame_image(index))
         self._paint(slot,offset,self.current)
         overlap=v.transitions[slot]
         if offset>=overlap: return self._read(self.current)

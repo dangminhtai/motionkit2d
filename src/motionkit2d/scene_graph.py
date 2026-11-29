@@ -1,0 +1,154 @@
+"""Optional scene graph painter; local transforms and opacity inherit per group."""
+from dataclasses import dataclass, field
+from math import isfinite
+
+from PIL import Image
+
+from . import draw
+from .rig import Transform, sample
+from .layout import Rect
+
+
+def compose(parent,child):
+    x,y=parent.point((child.x,child.y))
+    return Transform(x,y,parent.scale*child.scale,
+        parent.rotation+(-child.rotation if parent.flip else child.rotation),parent.flip!=child.flip)
+
+
+def inverse_point(transform,point):
+    dx,dy=point[0]-transform.x,point[1]-transform.y
+    # An inverse basis also handles reflections.
+    a,b=transform.vector((1,0)); c,d=transform.vector((0,1))
+    det=a*d-b*c
+    return ((d*dx-c*dy)/det,(-b*dx+a*dy)/det)
+
+
+def transformed(image,transform):
+    origin=inverse_point(transform,(0,0))
+    x=inverse_point(transform,(1,0)); y=inverse_point(transform,(0,1))
+    matrix=(x[0]-origin[0],y[0]-origin[0],origin[0]*draw.S,
+            x[1]-origin[1],y[1]-origin[1],origin[1]*draw.S)
+    return image.convert('RGBa').transform(image.size,Image.Transform.AFFINE,matrix,
+        resample=Image.Resampling.BICUBIC).convert('RGBA')
+
+
+@dataclass
+class Node:
+    id: str
+    content: object = None  # Drawable.draw(image,t), or painter(image,Frame)
+    transform: object = Transform()
+    visible: object = True
+    opacity: object = 1
+    z_index: float = 0
+    parent: str | None = None
+    bounds: Rect | None = None
+    clip: Rect | None = None
+    screen_space: bool = False
+    effects: tuple = ()
+    role: str = 'object'
+
+
+class SceneGraph:
+    def __init__(self,nodes=(),*,camera=None):
+        self.nodes={}
+        self.camera=camera
+        for node in nodes: self.add(node)
+        self.validate()
+
+    def add(self,node):
+        if not isinstance(node,Node) or not isinstance(node.id,str) or not node.id or node.id in self.nodes:
+            raise ValueError('Nodes need unique nonempty ids')
+        self.nodes[node.id]=node
+        return node
+
+    def bind(self,id):
+        """Drawable/anchor adapter including parent transforms, for attachments."""
+        if id not in self.nodes: raise KeyError(id)
+        return BoundNode(self,id)
+
+    def validate(self):
+        for node in self.nodes.values():
+            if node.parent is not None and (not isinstance(node.parent,str) or not node.parent):
+                raise ValueError('Parent must be a nonempty node id')
+            if not isfinite(node.z_index): raise ValueError('z_index must be finite')
+            seen={node.id}; parent=node.parent
+            while parent is not None:
+                if parent not in self.nodes: raise ValueError(f'Missing parent: {parent}')
+                if parent in seen: raise ValueError('Scene graph cycle')
+                seen.add(parent); parent=self.nodes[parent].parent
+            if node.screen_space and node.parent is not None:
+                raise ValueError('screen_space is set on roots; children inherit it')
+
+    def world_transform(self,id,t):
+        self.validate()
+        node=self.nodes[id]; tr=sample(node.transform,t)
+        return compose(self.world_transform(node.parent,t),tr) if node.parent else tr
+
+    def world_bounds(self,id,t):
+        node=self.nodes[id]
+        b=node.bounds; tr=self.world_transform(id,t)
+        if b is None:
+            b=getattr(node.content,'bounds',None)
+            if b is None: return None
+            b=sample(b,t)
+            if hasattr(node.content,'world_transform'): tr=compose(tr,node.content.world_transform(t))
+        points=[tr.point(b.anchor(u,v)) for u,v in ((0,0),(1,0),(0,1),(1,1))]
+        xs,ys=zip(*points)
+        return Rect(min(xs),min(ys),max(xs)-min(xs),max(ys)-min(ys))
+
+    def _children(self,parent):
+        return sorted((n for n in self.nodes.values() if n.parent==parent),key=lambda n:n.z_index)
+
+    def _render(self,node,image,frame,parent_transform=Transform()):
+        if not sample(node.visible,frame.t): return
+        opacity=sample(node.opacity,frame.t)
+        if not isfinite(opacity) or not 0<=opacity<=1: raise ValueError('Node opacity must be in [0,1]')
+        if opacity==0: return
+        art=Image.new('RGBA',image.size)
+        tr=compose(parent_transform,sample(node.transform,frame.t))
+        if node.content is not None:
+            if hasattr(node.content,'world_transform'):
+                node.content.draw(art,frame.t,transform=compose(tr,node.content.world_transform(frame.t)))
+            else:
+                local=Image.new('RGBA',image.size)
+                if hasattr(node.content,'draw'): node.content.draw(local,frame.t)
+                else: node.content(local,frame)
+                draw.paste(art,transformed(local,tr))
+        for child in self._children(node.id): self._render(child,art,frame,tr)
+        if node.clip:
+            b=node.clip
+            mask=Image.new('L',art.size)
+            from PIL import ImageDraw, ImageChops
+            ImageDraw.Draw(mask).polygon([tuple(round(v*draw.S) for v in tr.point(b.anchor(u,v))) for u,v in ((0,0),(1,0),(1,1),(0,1))],fill=255)
+            art.putalpha(ImageChops.multiply(art.getchannel('A'),mask))
+        if node.effects:
+            from .visual_effects import chain
+            art=chain(*node.effects)(art,frame.t)
+        draw.paste(image,art,amount=opacity)
+
+    def __call__(self,image,frame):
+        self.validate()
+        roots=self._children(None)
+        camera=sample(self.camera,frame.t)
+        view=camera.transform(frame.width,frame.height) if camera is not None else Transform()
+        for node in roots:
+            if not node.screen_space: self._render(node,image,frame,view)
+        for node in roots:
+            if node.screen_space: self._render(node,image,frame)
+
+
+@dataclass(frozen=True)
+class BoundNode:
+    graph: SceneGraph
+    id: str
+
+    def world_transform(self,t):
+        node=self.graph.nodes[self.id]
+        tr=self.graph.world_transform(self.id,t)
+        return compose(tr,node.content.world_transform(t))
+
+    def local_anchor(self,name,t):
+        return self.graph.nodes[self.id].content.local_anchor(name,t)
+
+    def anchor(self,name,t):
+        return self.world_transform(t).point(self.local_anchor(name,t))

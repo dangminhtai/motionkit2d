@@ -60,6 +60,9 @@ def render(video, path, *, crf=18, audio=None, progress=None, backend='auto',
         cues.append(AudioCue(audio))
     if any(Path(cue.path).resolve()==path.resolve() for cue in cues):
         raise ValueError('Audio source and video output must be different files')
+    from .audio import audio_filters
+    # Resolve source-dependent filters before allocating an optional GL context.
+    filters=audio_filters(cues,video.seconds) if cues else []
     ffmpeg=_binary('ffmpeg')
     codec,attempts=select_encoder(ffmpeg,encoder,video.width,video.height,video.fps,speed)
     gpu=None
@@ -93,14 +96,8 @@ def render(video, path, *, crf=18, audio=None, progress=None, backend='auto',
     if not cues:
         cmd+=['-map','0:v:0','-an']
     else:
-        filters=[]
-        for i,cue in enumerate(cues,1):
+        for cue in cues:
             cmd+=['-i',str(cue.path)]
-            # Sample delay avoids rounding timeline positions to milliseconds.
-            delay=round(cue.start*48000)
-            filters.append(f'[{i}:a:0]aresample=48000,volume={cue.volume},adelay={delay}S:all=1[a{i}]')
-        inputs=''.join(f'[a{i}]' for i in range(1,len(cues)+1))
-        filters.append(f'{inputs}amix=inputs={len(cues)}:normalize=0,apad,atrim=duration={video.seconds:.9f}[mix]')
         cmd+=['-filter_complex',';'.join(filters),'-map','0:v:0','-map','[mix]',
               '-c:a','aac','-b:a','192k','-t',f'{video.seconds:.9f}']
     cmd+=[*encoder_options(codec,crf,speed),'-pix_fmt','yuv420p',

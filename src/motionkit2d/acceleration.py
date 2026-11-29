@@ -68,8 +68,12 @@ def _initialize_worker(project_path,expected,raw):
     global _WORKER_VIDEO,_WORKER_RAW
     project=Path(project_path)
     sys.path.insert(0,str(project.parent))
-    namespace=runpy.run_path(str(project),run_name='__motionkit_worker_project__')
-    _WORKER_VIDEO=namespace.get('VIDEO')
+    if project.suffix.lower()=='.json':
+        from .compiler import load_manifest
+        _WORKER_VIDEO=load_manifest(project)
+    else:
+        namespace=runpy.run_path(str(project),run_name='__motionkit_worker_project__')
+        _WORKER_VIDEO=namespace.get('VIDEO')
     if _WORKER_VIDEO is None or _signature(_WORKER_VIDEO)!=expected:
         raise ValueError('Worker project VIDEO differs from the video passed to render()')
     _WORKER_RAW=raw

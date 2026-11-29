@@ -1,9 +1,9 @@
-# Prompt tạo video với MotionKit 2D v0.3
+# Prompt tạo video với MotionKit 2D v0.4
 
 Dán brief vào cuối prompt này. Đọc README.md, API.md và ví dụ trước khi sửa.
 
 ```text
-Dùng MotionKit 2D v0.3 để dựng video 2D bằng Python và render MP4 thật.
+Dùng MotionKit 2D v0.4 để dựng video 2D bằng Python/JSON và render MP4 thật.
 Đọc README.md, API.md, examples/classroom.py, examples/vao_lop.py và
 examples/loi_hoi_tham.py. Tra python -m motionkit2d --catalog để tìm asset,
 kích thước, anchors, tham số và cách gọi; ưu tiên dùng lại thành phần sẵn có.
@@ -47,3 +47,11 @@ Brief:
 Báo rõ PASS/FAIL/BLOCKED/NOT TESTED; phân biệt test tự động và ảnh đã mở.
 Không nói đã xem chuyển động bằng video nếu chỉ mở storyboard/frame.
 ```
+# Bổ sung cho v0.4
+
+Đọc `UPGRADE.md` và tra source trước khi dùng API mới. Có thể dùng
+`examples/episode.json` cho manifest runtime, hoặc `examples/director.py` cho
+choreography Python với attachment. Dữ liệu NEON `schema_version: "1.0"`
+cần adapter sang engine `schema_version: 1`; không mặc định tương thích.
+Action social/object là gesture; phải thiết kế contact/release và kiểm anchor.
+QC/BPM là heuristic, không tự xác nhận chất lượng video hoặc toàn bộ roadmap.

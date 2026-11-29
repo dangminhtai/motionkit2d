@@ -1,4 +1,16 @@
-# MotionKit 2D v0.3
+# MotionKit 2D v0.4
+
+v0.4 bổ sung Character Builder/Face/action channels, SceneGraph/Camera2D,
+environment có anchor, effect/transition registry, AnimatedText, audio envelope/
+ducking/beat analysis, JSON compiler và quality diagnostics. Giữ API v0.3.
+Chi tiết năng lực thực tế, JSON contract và các phần roadmap chưa hoàn tất:
+[UPGRADE.md](UPGRADE.md). Bằng chứng nghiệm thu: [acceptance_v04.md](acceptance_v04.md).
+
+```powershell
+python -m pip install -e ".[gpu,quality]"
+python -m motionkit2d examples/episode.json --backend cpu --encoder cpu --workers 2
+python -m motionkit2d examples/director.py --storyboard
+```
 
 Thư viện Python dựng motion graphics 2D bằng code: tra asset, tạo nhân vật,
 gắn đạo cụ theo điểm neo, đồng bộ hành động qua cue và xuất MP4 H.264.
@@ -33,12 +45,14 @@ Python >=3.10, FFmpeg có libx264 và ffprobe trong PATH. Từ thư mục repo:
 ```powershell
 python -m build --wheel --no-isolation
 python -m venv --system-site-packages .venv-accept
-.\.venv-accept\Scripts\python.exe -m pip install --no-deps --force-reinstall .\dist\motionkit2d-0.3.0-py3-none-any.whl
+.\.venv-accept\Scripts\python.exe -m pip install --no-deps --force-reinstall .\dist\motionkit2d-0.4.0-py3-none-any.whl
 # GPU là dependency tùy chọn; bỏ dòng này nếu chỉ cần CPU.
 .\.venv-accept\Scripts\python.exe -m pip install "moderngl>=5.12,<6"
 # Nếu môi trường chưa có Pillow/numpy: bỏ --no-deps ở lệnh trên.
 .\.venv-accept\Scripts\python.exe -m motionkit2d --catalog
 .\.venv-accept\Scripts\python.exe tools\acceptance.py
+# Nghiệm thu thêm API và JSON demo v0.4:
+.\.venv-accept\Scripts\python.exe tools\acceptance_v04.py
 ```
 
 `acceptance.py` chạy suite từ wheel đã cài, tạo âm thử nguyên bản, render cả demo
@@ -87,14 +101,14 @@ frame chuyển cảnh. `PROMPT.md` hướng dẫn agent nhận brief mới.
 
 - Canvas raster 2×; tọa độ API là design pixel, gốc trên trái. Scale >0, rotation
   dương ngược chiều kim đồng hồ; flip phản chiếu theo trục x local.
-- Rig 2D procedural cho đứng, đi, với và ngồi. Reach dùng IK hai đoạn dài 39 pixel,
+- Rig 2D procedural, action channels và facial expression. Reach dùng IK hai đoạn dài 39 pixel,
   báo lỗi khi đích vượt tầm. Tỉ lệ thân/chân/đầu, màu và kiểu tóc có cấu hình riêng.
 - Attachment lấy mẫu theo thời gian, giữ vị trí/hướng/scale khi thả;
   chưa có va chạm, trọng lực hay bộ tự lập kế hoạch từ ngôn ngữ tự nhiên.
 - Text đo glyph, chuẩn hóa NFC, wrap và shrink; vượt giới hạn ở cỡ tối thiểu
   sẽ báo lỗi để người viết sửa bố cục.
 - Registry Python cho project đăng ký package.name. Dự án Python chạy code trực tiếp.
-- AudioCue nhận file có sẵn; âm thử là tín hiệu tổng hợp, không có TTS.
+- AudioCue nhận file có sẵn, trim/loop/fade/envelope và cue-based ducking; không có TTS.
   Mix giữ gain riêng (`normalize=0`); chọn volume để tránh clipping.
 - Transition mặc định đóng băng cảnh trước như v0.1; `mode='overlap'`
   cho cả hai cảnh chuyển động. Không hỗ trợ ba cảnh chồng nhau.

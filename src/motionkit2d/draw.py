@@ -13,6 +13,15 @@ WHITE, GRAY, MINT = '#ECEAE3', '#B7B9B2', '#65E595'
 PINK, BLUE, YELLOW, RED = '#F294AF', '#98AFE2', '#F9C54C', '#FF405D'
 GOLD, BRASS = '#F5CC69', '#CEC79A'
 FONT_DIR = Path(__file__).resolve().parent / 'fonts'
+FONT_REGISTRY = {}
+
+def register_font(name,path):
+    path=Path(path).resolve()
+    if not name or name in {'regular','bold','sans'} or name in FONT_REGISTRY:
+        raise ValueError('Font alias must be unique')
+    ImageFont.truetype(str(path),16)  # Validate before publishing alias.
+    FONT_REGISTRY[name]=path
+    font.cache_clear()
 
 def clamp(x):
     return max(0., min(1., x))
@@ -167,7 +176,7 @@ def floorline(im,c,a,*,y=512):
 def font(size,style):
     faces = {'regular':'LiberationSerif-Regular.ttf','bold':'LiberationSerif-Bold.ttf',
              'sans':'LiberationSans-Regular.ttf'}
-    path = FONT_DIR / faces[style] if style in faces else Path(style)
+    path = FONT_DIR / faces[style] if style in faces else FONT_REGISTRY.get(style,Path(style))
     return ImageFont.truetype(str(path),max(1,round(size*S)))
 
 @lru_cache(maxsize=128)

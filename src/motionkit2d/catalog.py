@@ -19,10 +19,13 @@ class Registry:
         self._assets={}
 
     def register(self,asset):
+        from math import isfinite
         if '.' not in asset.name or asset.name in self._assets:
             raise ValueError('Asset needs a unique package.name')
-        if len(asset.size)!=2 or any(v<=0 for v in asset.size):
+        if len(asset.size)!=2 or any(type(v) is not int or v<=0 for v in asset.size):
             raise ValueError('Asset size must be positive')
+        if not callable(asset.paint) or any(len(p)!=2 or not all(isfinite(v) for v in p) for p in asset.anchors.values()):
+            raise ValueError('Asset needs a painter and finite 2D anchors')
         self._assets[asset.name]=asset
         return asset
 
@@ -71,3 +74,6 @@ catalog.register(Asset('school.backpack',(50,76),{'handle':(25,6),'bottom':(25,7
                        dict(color='#D58A57',pocket='#B96C43'),'Backpack held by handle'))
 catalog.register(Asset('school.board',(360,140),{'center':(180,70)},board,
                        dict(color='#244E47',frame='#BB966B'),'Classroom chalkboard'))
+
+from .props import register_props
+register_props(catalog)

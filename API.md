@@ -1,5 +1,8 @@
 # MotionKit 2D · Tra cứu API
 
+API v0.4 (Character/SceneGraph/Camera2D/AnimatedText/JSON/audio/QC) được mô tả tại
+[UPGRADE.md](UPGRADE.md). Các API v0.3 bên dưới vẫn được giữ.
+
 Import các kiểu dữ liệu từ `motionkit2d`. Các hàm vẽ nằm ở `draw`, đạo cụ ở `assets`, hiệu ứng ở `effects`, preset cảnh ở `presets`.
 
 ## v0.3: GPU và hardware encode
