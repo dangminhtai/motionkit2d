@@ -80,6 +80,8 @@ def layer(width,height):
 
 def sprite(canvas,image,x,y,*,scale=1,rotation=0,opacity=1,anchor=(.5,.5)):
     """Composite a PIL image using design-pixel coordinates and a fractional pivot."""
+    if getattr(canvas,'_motionkit_gpu',False):
+        return canvas.sprite(image,x,y,scale=scale,rotation=rotation,opacity=opacity,anchor=anchor)
     if scale<=0 or opacity<=0:
         return
     source=image.convert('RGBA') if image.mode!='RGBA' else image
@@ -113,4 +115,6 @@ def ripple(im,x,y,t,*,start=0,duration=1,radii=(12,125),color='#65E595',width=1.
 
 def wash(im,color,opacity):
     """Blend the entire canvas toward a solid color in place."""
+    if getattr(im,'_motionkit_gpu',False):
+        return im.wash(color,opacity)
     im.paste(Image.blend(im,Image.new(im.mode,im.size,color),clamp(opacity)))

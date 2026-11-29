@@ -77,6 +77,7 @@ class Scene:
     paint: Painter
     transition: Transition | None = None
     still: float | None = None
+    gpu_paint: Painter | None = None
 
 
 class Video:
@@ -135,7 +136,8 @@ class Video:
         self.scenes[slot].paint(image,state)
         return image
 
-    def frame(self,index):
+    def _frame_image(self,index):
+        """Full supersampled Pillow frame, used by legacy parallel workers."""
         if type(index) is not int or not 0<=index<self.frame_count:
             raise ValueError(f'Frame index must be an integer from 0 to {self.frame_count-1}')
         slot=bisect_right(self.starts,index)-1
@@ -147,7 +149,10 @@ class Video:
             previous_offset=self.lengths[slot-1]-overlap+offset if moving else self.lengths[slot-1]-1
             previous=self._paint(slot-1,previous_offset)
             current=self.scenes[slot].transition.combine(previous,current,offset/(overlap-1))
-        return current.resize((self.width,self.height),Image.Resampling.LANCZOS)
+        return current
+
+    def frame(self,index):
+        return self._frame_image(index).resize((self.width,self.height),Image.Resampling.LANCZOS)
 
     def stills(self):
         """Return a representative frame index and caption for each scene."""

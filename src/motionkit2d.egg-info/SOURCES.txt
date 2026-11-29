@@ -2,6 +2,7 @@ README.md
 pyproject.toml
 src/motionkit2d/__init__.py
 src/motionkit2d/__main__.py
+src/motionkit2d/acceleration.py
 src/motionkit2d/assets.py
 src/motionkit2d/audio.py
 src/motionkit2d/catalog.py
@@ -9,6 +10,7 @@ src/motionkit2d/cues.py
 src/motionkit2d/draw.py
 src/motionkit2d/effects.py
 src/motionkit2d/export.py
+src/motionkit2d/gpu.py
 src/motionkit2d/layout.py
 src/motionkit2d/presets.py
 src/motionkit2d/rig.py
@@ -25,3 +27,4 @@ src/motionkit2d/fonts/LiberationSerif-Bold.ttf
 src/motionkit2d/fonts/LiberationSerif-Regular.ttf
 tests/test_motionkit.py
 tests/test_v02.py
+tests/test_v03.py

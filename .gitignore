@@ -38,3 +38,6 @@ htmlcov/
 .DS_Store
 Thumbs.db
 Desktop.ini
+template
+projects
+audio

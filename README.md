@@ -1,8 +1,26 @@
-﻿# MotionKit 2D v0.2
+# MotionKit 2D v0.3
 
 Thư viện Python dựng motion graphics 2D bằng code: tra asset, tạo nhân vật,
 gắn đạo cụ theo điểm neo, đồng bộ hành động qua cue và xuất MP4 H.264.
 API v0.1 (`draw.person`, `Scene`, `Transition`, `Video`, CLI) tiếp tục dùng được.
+
+v0.3 bổ sung GPUCanvas (OpenGL), downsample Lanczos bằng shader, encoder phần
+cứng NVENC/QSV/AMF và render frame Pillow song song trên Windows/Linux.
+`auto` chọn đường dùng được: với project Pillow một worker, đo CPU resize so với
+GPU upload/filter/readback; với nhiều worker giữ resize trên CPU để giảm IPC.
+Scene có `gpu_paint` dùng đường vẽ GPU; `paint` vẫn là fallback CPU.
+
+```powershell
+python -m pip install ".[gpu]"
+python -m motionkit2d --devices
+python -m motionkit2d examples/gpu_showcase.py --backend gpu --encoder nvenc --speed fast
+python -m motionkit2d examples/loi_hoi_tham.py --workers auto --encoder auto --speed fast
+```
+
+Đọc [GPU.md](GPU.md) để biết cách chuyển painter sang GPU, giới hạn và lệnh đo
+tốc độ. CLI in backend/thiết bị/encoder thực tế, số worker và thời gian render.
+Pillow tùy ý trong project cũ không tự chuyển thành GPU; tốc độ phụ thuộc cảnh
+và chi phí truyền ảnh. Không có ModernGL hoặc GPU thì `auto` dùng CPU.
 
 Mở trước `output/vao_lop_storyboard.png`, sau đó xem `output/vao_lop.mp4` và
 `output/vao_lop_doc.mp4`. Hai bản dùng chung choreography trong
@@ -15,7 +33,9 @@ Python >=3.10, FFmpeg có libx264 và ffprobe trong PATH. Từ thư mục repo:
 ```powershell
 python -m build --wheel --no-isolation
 python -m venv --system-site-packages .venv-accept
-.\.venv-accept\Scripts\python.exe -m pip install --no-deps --force-reinstall .\dist\motionkit2d-0.2.0-py3-none-any.whl
+.\.venv-accept\Scripts\python.exe -m pip install --no-deps --force-reinstall .\dist\motionkit2d-0.3.0-py3-none-any.whl
+# GPU là dependency tùy chọn; bỏ dòng này nếu chỉ cần CPU.
+.\.venv-accept\Scripts\python.exe -m pip install "moderngl>=5.12,<6"
 # Nếu môi trường chưa có Pillow/numpy: bỏ --no-deps ở lệnh trên.
 .\.venv-accept\Scripts\python.exe -m motionkit2d --catalog
 .\.venv-accept\Scripts\python.exe tools\acceptance.py

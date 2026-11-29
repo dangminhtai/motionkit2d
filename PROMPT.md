@@ -1,12 +1,18 @@
-﻿# Prompt tạo video với MotionKit 2D v0.2
+# Prompt tạo video với MotionKit 2D v0.3
 
 Dán brief vào cuối prompt này. Đọc README.md, API.md và ví dụ trước khi sửa.
 
 ```text
-Dùng MotionKit 2D v0.2 để dựng video 2D bằng Python và render MP4 thật.
+Dùng MotionKit 2D v0.3 để dựng video 2D bằng Python và render MP4 thật.
 Đọc README.md, API.md, examples/classroom.py, examples/vao_lop.py và
 examples/loi_hoi_tham.py. Tra python -m motionkit2d --catalog để tìm asset,
 kích thước, anchors, tham số và cách gọi; ưu tiên dùng lại thành phần sẵn có.
+Đọc GPU.md và examples/gpu_showcase.py nếu cần tốc độ. Với painter chỉ dùng
+primitive được hỗ trợ, khai báo Scene(..., gpu_paint=paint); code Pillow tùy ý
+cần giữ paint CPU hoặc viết gpu_paint riêng. Không tự coi Image.filter/numpy
+là chạy GPU. Dùng --devices và report thực tế để biết thiết bị/encoder.
+Ưu tiên --speed fast --backend auto --encoder auto; project cũ dùng --workers
+auto. Đừng ép GPU resize nếu chi phí upload/readback đo được chậm hơn CPU.
 
 Viết project riêng có VIDEO = Video(...). Tách appearance, pose và motion:
 - Character + Appearance cho nhân vật, stand/walk/reach/sit và pose_transition.

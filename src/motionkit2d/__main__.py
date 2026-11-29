@@ -5,7 +5,7 @@ from pathlib import Path
 import runpy
 import sys
 
-from . import Video, render, save_frame, storyboard, verify, frame_strip, catalog
+from . import Video, render, save_frame, storyboard, verify, frame_strip, catalog, gpu_info
 
 
 def main():
@@ -16,12 +16,24 @@ def main():
     parser.add_argument('--audio',type=Path,help='Optional soundtrack source')
     parser.add_argument('--expect-audio',action='store_true',help='Require an audio stream when verifying')
     parser.add_argument('--crf',type=int,default=18)
+    parser.add_argument('--backend',choices=('auto','cpu','gpu'),default='auto')
+    parser.add_argument('--encoder',choices=('auto','cpu','nvenc','qsv','amf'),default='auto')
+    parser.add_argument('--speed',choices=('fast','balanced','quality'),default='balanced')
+    parser.add_argument('--workers',default='auto',help='Legacy CPU frame workers: auto or a positive integer')
+    parser.add_argument('--devices',action='store_true',help='Probe GPU rendering and real hardware encoding')
     mode=parser.add_mutually_exclusive_group()
     mode.add_argument('--frame',type=int)
     mode.add_argument('--storyboard',action='store_true')
     mode.add_argument('--verify',action='store_true')
     mode.add_argument('--strip',help='Consecutive frame interval START:STOP (exclusive)')
     args=parser.parse_args()
+    if args.devices:
+        from .export import _binary
+        from .acceleration import probe_encoder, ENCODERS
+        ffmpeg=_binary('ffmpeg')
+        print(json.dumps({'gpu':gpu_info(),'encoders':[
+            probe_encoder(ffmpeg,c,1024,576,30,args.speed) for c in ENCODERS.values()]},indent=2))
+        return
     if args.catalog:
         print(json.dumps(catalog.describe(),ensure_ascii=False,indent=2))
         return
@@ -59,11 +71,20 @@ def main():
             parser.error('--strip requires 0 <= START < STOP <= frame_count')
         result=frame_strip(video,range(start,stop),args.output or base.with_name(f'{base.name}_strip.png'))
     else:
+        try:
+            workers='auto' if args.workers=='auto' else int(args.workers)
+            if workers!='auto' and workers<1: raise ValueError
+        except ValueError:
+            parser.error('--workers requires auto or a positive integer')
         def progress(index,total):
             if index%90==0 or index==total:
                 print(f'{index}/{total} frames',flush=True)
+        report={}
         result=render(video,args.output or base.with_suffix('.mp4'),
-                      audio=args.audio,crf=args.crf,progress=progress)
+                      audio=args.audio,crf=args.crf,progress=progress,
+                      backend=args.backend,encoder=args.encoder,speed=args.speed,
+                      workers=workers,project_path=project_path,report=report)
+        print(json.dumps(report,indent=2))
     print(result)
 
 

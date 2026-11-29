@@ -2,6 +2,28 @@
 
 Import các kiểu dữ liệu từ `motionkit2d`. Các hàm vẽ nằm ở `draw`, đạo cụ ở `assets`, hiệu ứng ở `effects`, preset cảnh ở `presets`.
 
+## v0.3: GPU và hardware encode
+
+- `Scene(..., gpu_paint=None)`: callback tùy chọn nhận GPUCanvas cùng Frame. `paint`
+  vẫn bắt buộc, dùng làm fallback CPU và preview/storyboard. Chỉ callback GPU mới
+  nhận canvas GPU; code Pillow tùy ý trong callback CPU giữ nguyên.
+- `render(video,path,crf=18,audio=None,progress=None,backend='auto',encoder='auto',
+  speed='balanced',workers=1,project_path=None,report=None)`: encoder và backend
+  độc lập. `backend`: auto/cpu/gpu; `encoder`: auto/cpu/nvenc/qsv/amf; `speed`:
+  fast/balanced/quality. `workers`: số nguyên dương hoặc auto, cần project_path
+  nếu dùng nhiều process. `report` là dict nhận backend/thiết bị/encoder/timing.
+- `gpu_info()`: tạo context để trả `{available,vendor,renderer,version}` hoặc reason.
+- `GPUCanvas`: tạo qua renderer hoặc `canvas.layer()`, không khởi tạo rời device.
+- CLI: `--devices`, `--backend`, `--encoder`, `--speed`, `--workers`.
+- `Video.frame`, `save_frame`, `storyboard`, `frame_strip` vẫn dùng painter CPU.
+- `auto` fallback khi khởi tạo không dùng được; callback lỗi hoặc encode đang chạy
+  bị lỗi sẽ được báo, giữ nguyên file đích cũ. Không tự retry toàn video.
+
+Chi tiết callback, primitive hỗ trợ, chọn thiết bị, probe resize và giới hạn:
+[GPU.md](GPU.md). GPU extra: `pip install ".[gpu]"`. Import/API CPU vẫn dùng được
+khi không cài ModernGL. Font rasterization và một số asset vẫn dùng CPU; không
+khẳng định toàn bộ project cũ trở thành GPU.
+
 ## Timeline
 
 | API | Cách dùng |

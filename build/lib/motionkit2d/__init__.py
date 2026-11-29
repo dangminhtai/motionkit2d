@@ -8,6 +8,9 @@ from .catalog import Asset, Registry, catalog
 from .cues import Cues
 from .audio import AudioCue
 from .layout import Layout, Rect, TextBlock, text_block
+from .gpu import GPUCanvas, GPUUnavailable, gpu_info
+
+__version__ = '0.3.0'
 
 __all__ = [
     'Frame','Key','Scene','Track','Transition','Video','assets','draw','effects',
@@ -15,4 +18,5 @@ __all__ = [
     'Transform','Appearance','Pose','Character','Prop','Attachment','stand','walk',
     'reach','sit','pose_transition','Asset','Registry','catalog','Cues','AudioCue',
     'Layout','Rect','TextBlock','text_block','frame_strip',
+    'GPUCanvas','GPUUnavailable','gpu_info',
 ]

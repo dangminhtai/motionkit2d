@@ -44,28 +44,40 @@ def box(x,y,rx,ry):
     return tuple(round(v*S) for v in (x-rx,y-ry,x+rx,y+ry))
 
 def polygon(d, points, c):
+    if getattr(d,'_motionkit_gpu',False):
+        return d.polygon(points,c)
     d.polygon(px(points), fill=c)
 
 def oval(d,x,y,rx,ry,c,outline=None,width=1):
+    if getattr(d,'_motionkit_gpu',False):
+        return d.oval(x,y,rx,ry,c,outline,width)
     d.ellipse(box(x,y,rx,ry),fill=c,outline=outline,width=max(1,round(width*S)))
 
 def line(d, points, c, width=1, round_ends=False):
+    if getattr(d,'_motionkit_gpu',False):
+        return d.line(points,c,width,round_ends)
     d.line(px(points),fill=c,width=max(1,round(width*S)),joint='curve')
     if round_ends:
         for x,y in (points[0],points[-1]):
             oval(d,x,y,width/2,width/2,c)
 
 def rect(d,x,y,w,h,r,c,outline=None,width=1):
+    if getattr(d,'_motionkit_gpu',False):
+        return d.rect(x,y,w,h,r,c,outline,width)
     d.rounded_rectangle(box(x+w/2,y+h/2,w/2,h/2),radius=round(r*S),fill=c,
                         outline=outline,width=max(1,round(width*S)))
 
 def draw(im):
+    if getattr(im,'_motionkit_gpu',False):
+        return im
     return ImageDraw.Draw(im, 'RGBA') if im.mode == 'RGB' else ImageDraw.Draw(im)
 
 def alpha(im, amount):
     return im.point(lambda x: round(x*clamp(amount)))
 
 def paste(im, layer, xy=(0,0), amount=1):
+    if getattr(im,'_motionkit_gpu',False):
+        return im.paste(layer,xy,amount)
     if layer.mode != 'RGBA':
         layer = layer.convert('RGBA')
     mask = layer.getchannel('A')
@@ -115,6 +127,8 @@ def _gradient(size, edge, center, focus):
 
 def gradient(im, edge, center, *, focus=(.5,.5)):
     """Fill the canvas with an elliptical radial gradient."""
+    if getattr(im,'_motionkit_gpu',False):
+        return im.gradient(edge,center,focus)
     im.paste(_gradient(im.size,edge,center,tuple(focus)))
 
 @lru_cache(maxsize=32)
@@ -147,7 +161,7 @@ def floorline(im,c,a,*,y=512):
     d=draw(im)
     for index in range(-5,6):
         opacity=a*(.9 if index==0 else .14*m.exp(-abs(index)/2))
-        line(d,[(0,y+index),(im.width/S,y+index)],rgba(c,opacity),1)
+        line(d,[(0,y+index),(im.size[0]/S,y+index)],rgba(c,opacity),1)
 
 @lru_cache(maxsize=100)
 def font(size,style):
@@ -190,6 +204,9 @@ def text_asset(parts,size,style,tracking,glow):
     return layer,width,pad,ascent
 
 def text(im,x,y,value,size=36,*,c=WHITE,style='regular',align='center',amount=1,glow=False,tracking=0,focus=1):
+    if getattr(im,'_motionkit_gpu',False):
+        return im.text(x,y,value,size,c=c,style=style,align=align,amount=amount,
+                       glow=glow,tracking=tracking,focus=focus)
     if amount<=.003:
         return
     parts=((value,c),) if isinstance(value,str) else tuple(value)
