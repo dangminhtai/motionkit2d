@@ -65,3 +65,40 @@ def vignette(image,t,*,amount=.5):
 effects_registry=EffectRegistry()
 for _name,_effect in dict(blur=blur,shake=shake,pulse=pulse,chromatic=chromatic,vignette=vignette).items():
     effects_registry.register(_name,_effect)
+
+
+def wave(image,t,*,amplitude=5,wavelength=80,speed=2):
+    if wavelength<=0: raise ValueError('Positive wavelength required')
+    data=np.asarray(image); output=np.zeros_like(data)
+    for y in range(image.height):
+        shift=round(amplitude*draw.S*sin(y/(wavelength*draw.S)*6.283+t*speed))
+        if shift>=0 and shift<image.width: output[y,shift:]=data[y,:image.width-shift]
+        elif -image.width<shift<0: output[y,:shift]=data[y,-shift:]
+    return Image.fromarray(output)
+
+
+def glow(image,t,*,radius=5,amount=.5):
+    if radius<0 or not 0<=amount<=1: raise ValueError('Invalid glow')
+    source=image.convert('RGBA')
+    halo=blur(source,t,radius=radius)
+    halo.putalpha(halo.getchannel('A').point(lambda v:round(v*amount)))
+    return Image.alpha_composite(halo,source).convert(image.mode)
+
+
+def color_grade(image,t,*,saturation=1,contrast=1,brightness=1):
+    if min(saturation,contrast,brightness)<0: raise ValueError('Nonnegative grade controls required')
+    result=ImageEnhance.Color(image).enhance(saturation)
+    return ImageEnhance.Brightness(ImageEnhance.Contrast(result).enhance(contrast)).enhance(brightness)
+
+
+def reveal(image,t,*,progress=1):
+    from PIL import ImageDraw
+    output=image.convert('RGBA'); mask=Image.new('L',image.size)
+    ImageDraw.Draw(mask).rectangle((0,0,round(image.width*max(0,min(1,progress))),image.height),fill=255)
+    if progress<=0: mask.paste(0,(0,0,*mask.size))
+    output.putalpha(ImageChops.multiply(output.getchannel('A'),mask))
+    return output if image.mode=='RGBA' else Image.composite(image,Image.new(image.mode,image.size),mask)
+
+
+for _name,_effect in dict(wave=wave,glow=glow,color_grade=color_grade,reveal=reveal).items():
+    effects_registry.register(_name,_effect)

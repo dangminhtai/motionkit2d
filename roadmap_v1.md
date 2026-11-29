@@ -16,3 +16,5 @@ Provider TTS dùng callback người dùng cấu hình, không cần khóa/mạn
 Benchmark chỉ ghi môi trường đo thật; không suy rộng đa máy. QC không chứng nhận nghệ thuật.
 
 - 0.5.0: regression PASS; `output/tests_0.5.0.txt`.
+
+- 0.6.0: regression PASS; `output/tests_0.6.0.txt`.
