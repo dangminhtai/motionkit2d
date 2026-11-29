@@ -34,6 +34,10 @@ def check(folder):
             'verification/tests.txt','verification/report.json','verification/benchmark.json',
             'examples/classroom.py','tests/test_integration.py','tools/acceptance.py','tools/benchmark.py'}
         if not required<=paths: raise ValueError(f'Missing source files: {sorted(required-paths)}')
+        for name in ('report.json','tests.txt','benchmark.json'):
+            member=archive.extractfile(prefix+'verification/'+name)
+            if member is None or member.read()!=(ROOT/'verification'/name).read_bytes():
+                raise ValueError(f'Stale source-distribution evidence: {name}')
         names+=list(paths)
     forbidden={'.git','.venv-accept','.venv-v04','projects','template','audio','output','build','dist'}
     for name in names:
@@ -43,6 +47,7 @@ def check(folder):
             raise ValueError(f'Private/generated archive member: {name}')
     report_path=ROOT/'verification/report.json'
     report=json.loads(report_path.read_text(encoding='utf-8'))
+    if report['version']!=metadata['Version']: raise ValueError('Package and verification version mismatch')
     for name,digest in report['evidence_sha256'].items():
         if hashlib.sha256((report_path.parent/name).read_bytes()).hexdigest()!=digest:
             raise ValueError(f'Evidence checksum mismatch: {name}')

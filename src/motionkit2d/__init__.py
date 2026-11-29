@@ -26,7 +26,7 @@ from .mixer import mix_audio, loudness, normalize_audio, BeatTrack, SpeechSynthe
 from .manifest import resolve_manifest, save_manifest, preflight
 from .qc import quality_report, decoded_frames
 
-__version__ = '1.0.1'
+__version__ = '1.0.2'
 
 __all__ = [
     'Frame','Key','Scene','Track','Transition','Video','assets','draw','effects',

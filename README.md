@@ -78,7 +78,6 @@ remain in Git history rather than parallel files in the working tree.
 
 The source distribution includes docs/, verification/, examples/ and tests/.
 The installed wheel contains the runtime library and bundled fonts.
-Version 1.0.1 changes documentation, packaging and metadata, not animation behavior.
 See [publishing/provenance](https://github.com/dangminhtai/motionkit2d/blob/main/docs/publishing.md)
 for the distinction between file hashes and publisher identity attestations.
 

@@ -1,7 +1,7 @@
 # MotionKit2D documentation
 
-Tài liệu hiện tại áp dụng cho API 1.x. Bản 1.0.1 sửa cách phân phối tài liệu và
-metadata, không thay đổi hành vi runtime của 1.0.0.
+Tài liệu hiện tại áp dụng cho API 1.x. Mỗi chủ đề có một tài liệu chính;
+lịch sử thay đổi nằm trong Git và các release tags.
 
 - [Cài đặt và ví dụ](../README.md)
 - [API contract và hướng dẫn](guide.md)
