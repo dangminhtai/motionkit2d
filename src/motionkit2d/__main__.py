@@ -26,6 +26,8 @@ def main():
     mode.add_argument('--storyboard',action='store_true')
     mode.add_argument('--verify',action='store_true')
     mode.add_argument('--validate',action='store_true',help='Preflight graph properties at every frame and check audio sources')
+    mode.add_argument('--quality',action='store_true',help='QC rendered source frames; exit 1 FAIL, 2 INCOMPLETE')
+    parser.add_argument('--qc-video',type=Path,help='Decode this MP4 for --quality instead of rendering source frames')
     mode.add_argument('--strip',help='Consecutive frame interval START:STOP (exclusive)')
     args=parser.parse_args()
     if args.devices:
@@ -43,6 +45,7 @@ def main():
 
     if args.expect_audio and not args.verify:
         parser.error('--expect-audio is only used with --verify')
+    if args.qc_video and not args.quality: parser.error('--qc-video requires --quality')
     if args.audio and any((args.frame is not None,args.storyboard,args.verify,args.strip)):
         parser.error('--audio is only used when rendering MP4')
     project_path=args.project.resolve()
@@ -60,6 +63,14 @@ def main():
     if not isinstance(video,Video):
         parser.error('The project must expose VIDEO = Video(...)')
     base=Path('output')/args.project.stem
+    if args.quality:
+        from .qc import quality_report
+        result=quality_report(video,decoded_path=args.qc_video)
+        if args.output:
+            from .manifest import save_manifest
+            save_manifest(result,args.output)
+        print(json.dumps(result,indent=2,ensure_ascii=False))
+        raise SystemExit({'PASS':0,'FAIL':1,'INCOMPLETE':2}[result['status']])
     if args.validate:
         from .manifest import preflight
         try: result=preflight(video)

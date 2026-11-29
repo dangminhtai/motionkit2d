@@ -87,3 +87,26 @@ class CompilerIntegrationTests(unittest.TestCase):
         from motionkit2d import compile_episode, preflight, ManifestError
         v=compile_episode({'schema_version':1,'scenes':[{'seconds':1,'nodes':[{'id':'x','opacity':{'keys':[{'time':0,'value':1},{'time':.5,'value':2}]}}]}]})
         with self.assertRaises(ManifestError): preflight(v)
+
+
+class QualityRunnerTests(unittest.TestCase):
+    def test_black_frames_fail_and_missing_graph_is_incomplete(self):
+        from motionkit2d import Scene, Video, quality_report
+        video=Video([Scene('black',.2,lambda im,f:None)],width=40,height=40,fps=10,background='#000000')
+        report=quality_report(video)
+        self.assertEqual(report['status'],'FAIL')
+        self.assertEqual(report['frames_checked'],2)
+        self.assertEqual(report['coverage']['layout'],'NOT TESTED')
+        video.background='#808080'
+        self.assertEqual(quality_report(video)['status'],'INCOMPLETE')
+
+    def test_decoded_report_matches_frame_count(self):
+        import tempfile
+        from pathlib import Path
+        from motionkit2d import Scene, Video, SceneGraph, quality_report, render
+        video=Video([Scene('empty graph',.2,SceneGraph())],width=40,height=40,fps=10,background='#808080')
+        with tempfile.TemporaryDirectory() as folder:
+            path=render(video,Path(folder)/'qc.mp4',backend='cpu',encoder='cpu')
+            report=quality_report(video,decoded_path=path)
+            self.assertEqual(report['status'],'PASS')
+            self.assertEqual(report['frames_checked'],2)

@@ -22,3 +22,5 @@ Benchmark chỉ ghi môi trường đo thật; không suy rộng đa máy. QC kh
 - 0.7.0: regression PASS; `output/tests_0.7.0.txt`.
 
 - 0.8.0: regression PASS; `output/tests_0.8.0.txt`.
+
+- 0.9.0: regression PASS; `output/tests_0.9.0.txt`.
