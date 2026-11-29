@@ -22,8 +22,9 @@ from .compiler import ManifestError, compile_episode, load_manifest
 from .preset_library import PresetLibrary
 from .constraints import MotionPath, find_path, align, contain, collisions
 from .dynamics import Ballistic, Emitter, spring, morph_polygon
+from .mixer import mix_audio, loudness, normalize_audio, BeatTrack, SpeechSynthesizer
 
-__version__ = '0.6.0'
+__version__ = '0.7.0'
 
 __all__ = [
     'Frame','Key','Scene','Track','Transition','Video','assets','draw','effects',
@@ -40,4 +41,5 @@ __all__ = [
     'PresetLibrary',
     'MotionPath','find_path','align','contain','collisions',
     'Ballistic','Emitter','spring','morph_polygon',
+    'mix_audio','loudness','normalize_audio','BeatTrack','SpeechSynthesizer',
 ]

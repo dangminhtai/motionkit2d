@@ -38,3 +38,31 @@ class DynamicsTests(unittest.TestCase):
         expected=emitter.particles(.7); emitter.particles(.9)
         self.assertEqual(emitter.particles(.7),expected)
         self.assertEqual(emitter.particles(3),())
+
+
+class MixerTests(unittest.TestCase):
+    def test_beat_track(self):
+        from motionkit2d import BeatTrack, BeatMap
+        track=BeatTrack(BeatMap((0,.5,1),120),(0,10,0),ease='linear')
+        self.assertEqual(track(.25),5)
+
+    def test_mix_loudness_and_explicit_speech_provider(self):
+        import tempfile, wave
+        from pathlib import Path
+        import numpy as np
+        from motionkit2d import SpeechSynthesizer, mix_audio, AudioCue, loudness, normalize_audio
+        def provider(text,path):
+            samples=(np.sin(np.arange(144000)*2*np.pi*440/48000)*4000).astype('<i2')
+            with wave.open(str(path),'wb') as file:
+                file.setparams((1,2,48000,0,'NONE','not compressed')); file.writeframes(samples.tobytes())
+        with tempfile.TemporaryDirectory() as folder:
+            folder=Path(folder)
+            voice=SpeechSynthesizer(provider).synthesize('Hello',folder/'voice.wav')
+            mixed=mix_audio([AudioCue(voice,volume=.5)],folder/'mix.wav',seconds=3)
+            mastered=normalize_audio(mixed,folder/'master.wav')
+            self.assertAlmostEqual(loudness(mastered)['input_i'],-16,delta=1)
+            with wave.open(str(mixed),'rb') as file: self.assertEqual(file.getnframes(),144000)
+            # Invalid provider must not damage an existing destination.
+            before=voice.read_bytes()
+            with self.assertRaises(Exception): SpeechSynthesizer(lambda text,path:path.write_bytes(b'bad')).synthesize('x',voice)
+            self.assertEqual(voice.read_bytes(),before)
