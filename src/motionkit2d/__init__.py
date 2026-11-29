@@ -20,8 +20,9 @@ from .typography import AnimatedText, Subtitle, subtitle_timing, reading_time
 from .audio_analysis import BeatMap, analyze_audio, analyze_samples
 from .compiler import ManifestError, compile_episode, load_manifest
 from .preset_library import PresetLibrary
+from .constraints import MotionPath, find_path, align, contain, collisions
 
-__version__ = '0.4.0'
+__version__ = '0.5.0'
 
 __all__ = [
     'Frame','Key','Scene','Track','Transition','Video','assets','draw','effects',
@@ -36,4 +37,5 @@ __all__ = [
     'register_transition','transition_names','AnimatedText','Subtitle','subtitle_timing','reading_time',
     'BeatMap','analyze_audio','analyze_samples','ManifestError','compile_episode','load_manifest',
     'PresetLibrary',
+    'MotionPath','find_path','align','contain','collisions',
 ]
