@@ -66,3 +66,24 @@ class MixerTests(unittest.TestCase):
             before=voice.read_bytes()
             with self.assertRaises(Exception): SpeechSynthesizer(lambda text,path:path.write_bytes(b'bad')).synthesize('x',voice)
             self.assertEqual(voice.read_bytes(),before)
+
+
+class CompilerIntegrationTests(unittest.TestCase):
+    def test_includes_presets_cycles_and_preflight(self):
+        import tempfile
+        from pathlib import Path
+        from motionkit2d import save_manifest, load_manifest, preflight, ManifestError
+        with tempfile.TemporaryDirectory() as folder:
+            p=Path(folder)
+            save_manifest({'cup':{'type':'prop','asset':'food.cup'}},p/'presets.json')
+            child={'schema_version':1,'preset_files':['presets.json'],'scenes':[{'seconds':1,'nodes':[{'id':'cup','preset_ref':'cup'}]}]}
+            save_manifest(child,p/'child.json')
+            save_manifest({'schema_version':1,'includes':['child.json'],'video':{'width':80,'height':80,'fps':10}},p/'main.json')
+            v=load_manifest(p/'main.json'); self.assertEqual(preflight(v)['graph_frames_checked'],10)
+            save_manifest({'schema_version':1,'includes':['main.json']},p/'child.json')
+            with self.assertRaises(ManifestError): load_manifest(p/'main.json')
+
+    def test_preflight_catches_late_invalid_track(self):
+        from motionkit2d import compile_episode, preflight, ManifestError
+        v=compile_episode({'schema_version':1,'scenes':[{'seconds':1,'nodes':[{'id':'x','opacity':{'keys':[{'time':0,'value':1},{'time':.5,'value':2}]}}]}]})
+        with self.assertRaises(ManifestError): preflight(v)

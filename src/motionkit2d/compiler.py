@@ -156,9 +156,7 @@ def load_manifest(path,*,registry=catalog):
             if key in result: raise ManifestError(f'Duplicate JSON key: {key}')
             result[key]=value
         return result
-    try:
-        data=json.loads(path.read_text(encoding='utf-8-sig'),object_pairs_hook=pairs,
-            parse_constant=lambda value:(_ for _ in ()).throw(ManifestError(f'Nonfinite JSON number: {value}')))
-    except (OSError,json.JSONDecodeError) as error:
-        raise ManifestError(f'{path}: {error}') from error
+    from .manifest import resolve_manifest
+    try: data=resolve_manifest(path)
+    except (TypeError,ValueError,KeyError,OSError) as error: raise ManifestError(f'{path}: {error}') from error
     return compile_episode(data,base_dir=path.parent,registry=registry)

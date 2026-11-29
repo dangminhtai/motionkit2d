@@ -25,6 +25,7 @@ def main():
     mode.add_argument('--frame',type=int)
     mode.add_argument('--storyboard',action='store_true')
     mode.add_argument('--verify',action='store_true')
+    mode.add_argument('--validate',action='store_true',help='Preflight graph properties at every frame and check audio sources')
     mode.add_argument('--strip',help='Consecutive frame interval START:STOP (exclusive)')
     args=parser.parse_args()
     if args.devices:
@@ -59,6 +60,12 @@ def main():
     if not isinstance(video,Video):
         parser.error('The project must expose VIDEO = Video(...)')
     base=Path('output')/args.project.stem
+    if args.validate:
+        from .manifest import preflight
+        try: result=preflight(video)
+        except (ValueError,TypeError,KeyError,OSError) as error: parser.error(str(error))
+        print(json.dumps(result,indent=2))
+        return
     if args.frame is not None:
         result=save_frame(video,args.frame,args.output or base.with_name(f'{base.name}_{args.frame:04d}.png'))
     elif args.storyboard:

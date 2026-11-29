@@ -23,8 +23,9 @@ from .preset_library import PresetLibrary
 from .constraints import MotionPath, find_path, align, contain, collisions
 from .dynamics import Ballistic, Emitter, spring, morph_polygon
 from .mixer import mix_audio, loudness, normalize_audio, BeatTrack, SpeechSynthesizer
+from .manifest import resolve_manifest, save_manifest, preflight
 
-__version__ = '0.7.0'
+__version__ = '0.8.0'
 
 __all__ = [
     'Frame','Key','Scene','Track','Transition','Video','assets','draw','effects',
@@ -42,4 +43,5 @@ __all__ = [
     'MotionPath','find_path','align','contain','collisions',
     'Ballistic','Emitter','spring','morph_polygon',
     'mix_audio','loudness','normalize_audio','BeatTrack','SpeechSynthesizer',
+    'resolve_manifest','save_manifest','preflight',
 ]
