@@ -41,17 +41,15 @@ jobs:
           python -m pip install release-dist/*.whl
           python -m pip install 'fonttools>=4,<5'
           mkdir -p output
-          python -m unittest discover -s tests -v > output/tests-ci.txt 2>&1
-          python tools/acceptance_v1.py
+          python tools/acceptance.py
       - name: Preserve test evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: verification
           path: |
-            output/tests-ci.txt
-            output/tests_v1_installed.txt
-            output/acceptance_v1.json
+            output/tests.txt
+            output/report.json
       - name: Preserve distributions
         uses: actions/upload-artifact@v4
         with:

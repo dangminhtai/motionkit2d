@@ -7,6 +7,7 @@ import tarfile
 from zipfile import ZipFile
 from email.parser import BytesParser
 import re
+from check_repository import revision_name
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -30,20 +31,24 @@ def check(folder):
         members=archive.getmembers(); prefix=members[0].name.split('/')[0]+'/'
         paths={m.name.removeprefix(prefix) for m in members}
         required={'docs/index.md','docs/guide.md','docs/verification.md',
-            'verification/v1.0.0/tests-installed.txt','verification/v1.0.0/acceptance.json',
-            'examples/classroom.py','tests/test_roadmap.py','tools/acceptance_v1.py'}
+            'verification/tests.txt','verification/report.json','verification/benchmark.json',
+            'examples/classroom.py','tests/test_integration.py','tools/acceptance.py','tools/benchmark.py'}
         if not required<=paths: raise ValueError(f'Missing source files: {sorted(required-paths)}')
         names+=list(paths)
     forbidden={'.git','.venv-accept','.venv-v04','projects','template','audio','output','build','dist'}
     for name in names:
         parts=PurePosixPath(name).parts
+        if any(revision_name(p) for p in parts): raise ValueError(f'Noncanonical archive member: {name}')
         if any(p in forbidden or p.startswith('.env') or p=='__pycache__' or p.endswith(('.pyc','.pyo')) for p in parts):
             raise ValueError(f'Private/generated archive member: {name}')
-    manifest_path=ROOT/'verification/v1.0.0/manifest.json'
-    manifest=json.loads(manifest_path.read_text(encoding='utf-8'))
-    for name,digest in manifest['files_sha256'].items():
-        if hashlib.sha256((manifest_path.parent/name).read_bytes()).hexdigest()!=digest:
-            raise ValueError(f'Historical evidence changed: {name}')
+    report_path=ROOT/'verification/report.json'
+    report=json.loads(report_path.read_text(encoding='utf-8'))
+    for name,digest in report['evidence_sha256'].items():
+        if hashlib.sha256((report_path.parent/name).read_bytes()).hexdigest()!=digest:
+            raise ValueError(f'Evidence checksum mismatch: {name}')
+    for name,digest in report['test_sources_sha256'].items():
+        content=(ROOT/'tests'/name).read_bytes().replace(b'\r\n',b'\n')
+        if hashlib.sha256(content).hexdigest()!=digest: raise ValueError(f'Test source changed since verification: {name}')
     print('Distribution/source/evidence checks: PASS')
 
 

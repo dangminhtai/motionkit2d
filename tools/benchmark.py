@@ -1,0 +1,67 @@
+"""Measure frame rendering or full backend exports; write actual timings as JSON."""
+import hashlib
+import argparse
+import json
+from pathlib import Path
+import platform
+from statistics import median
+from time import perf_counter
+
+from motionkit2d import __version__, Scene, Video, Node, SceneGraph, Character, Transform, gpu_info
+from motionkit2d.gpu import GPUFrames
+
+
+def frame_benchmark():
+    actor=Character(transform=Transform(160,160,.6)).perform(body='walk',arms='wave')
+    video=Video([Scene('benchmark',.5,SceneGraph([Node('actor',actor)]))],width=320,height=180,fps=24)
+    def measure(callback):
+        callback(0)
+        runs=[]; digest=None
+        for _ in range(3):
+            started=perf_counter(); digest=hashlib.sha256()
+            for i in range(video.frame_count): digest.update(callback(i))
+            runs.append(perf_counter()-started)
+        return {'seconds_runs':runs,'median_fps':video.frame_count/median(runs),'sha256':digest.hexdigest()}
+    report={'version':__version__,'python':platform.python_version(),'platform':platform.platform(),
+        'dimensions':[320,180],'frames':video.frame_count,'repeats':3,
+        'cpu':measure(lambda i:video.frame(i).tobytes()),'gpu_info':gpu_info()}
+    if report['gpu_info']['available']:
+        with GPUFrames(video) as gpu: report['gpu_upload']=measure(gpu.frame)
+    return report
+
+
+def export_benchmark(project,output):
+    """Compare complete exports, including startup/encoder/probe costs."""
+    from dataclasses import replace
+    import runpy
+    import sys
+    from motionkit2d import render, verify
+    project=project.resolve(); sys.path.insert(0,str(project.parent))
+    video=runpy.run_path(str(project))['VIDEO']
+    legacy=Video([replace(s,gpu_paint=None) for s in video.scenes],width=video.width,height=video.height,fps=video.fps,background=video.background,audio=video.audio)
+    cases=[('cpu',video,'cpu',1),('parallel',video,'cpu',2)]
+    info=gpu_info()
+    if info['available']: cases.extend([('gpu_upload',legacy,'gpu',1),('gpu_native',video,'gpu',1)])
+    results={}
+    output.mkdir(parents=True,exist_ok=True)
+    for name,film,backend,workers in cases:
+        details={}
+        path=render(film,output/f'{name}.mp4',backend=backend,encoder='auto',speed='fast',workers=workers,project_path=project,report=details)
+        details['verification']=verify(film,path,audio=bool(film.audio))
+        results[name]=details
+    return {'version':__version__,'mode':'export','gpu_info':info,'cases':results}
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--mode',choices=('frames','export'),default='frames')
+    parser.add_argument('--project',type=Path,default=Path('examples/gpu_showcase.py'))
+    parser.add_argument('--output',type=Path,default=Path('output/benchmark.json'))
+    args=parser.parse_args()
+    report=frame_benchmark() if args.mode=='frames' else export_benchmark(args.project,args.output.parent/'benchmark-media')
+    args.output.parent.mkdir(parents=True,exist_ok=True)
+    args.output.write_bytes((json.dumps(report,indent=2)+'\n').encode('utf-8'))
+    print(json.dumps(report,indent=2))
+
+
+if __name__=='__main__': main()

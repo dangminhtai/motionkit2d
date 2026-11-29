@@ -1,31 +1,34 @@
-# Kiểm chứng bản 1.0.0
+# Verification
 
-## Bản vá tài liệu 1.0.1
+The repository keeps one current set of evidence:
 
-[Log wheel 1.0.1](../verification/v1.0.1/tests-installed.txt): 62 test PASS trên
-Windows/Python 3.12.4, gồm GPU Intel Iris Xe. [Manifest](../verification/v1.0.1/manifest.json)
-ghi phạm vi: so hai wheel cho thấy chỉ hằng __version__ thay đổi, 35 module Python
-còn lại giống byte. Ví dụ README được chạy qua CLI để xuất frame 12.
-Kiểm YAML workflow ở local không được tính là đã chạy CI hoặc có provenance.
+- [Test log](../verification/tests.txt): installed-library unittest results.
+- [Acceptance report](../verification/report.json): package version, test count,
+  preflight, full media decode, QC findings and evidence checksums.
+- [Benchmark](../verification/benchmark.json): measurements and the environment
+  in which they were recorded; frame timings exclude video encoding.
 
-## Báo cáo lịch sử 1.0.0
+Regenerate with the installed package, without PYTHONPATH=src:
 
-Các file trong [verification/v1.0.0](../verification/v1.0.0/) được sao chép từ lần
-nghiệm thu tại máy phát triển; không phải kết quả GitHub CI hay provenance.
+```shell
+python tools/acceptance.py
+python tools/benchmark.py --output output/benchmark.json
+# Optional longer classroom/media checks:
+python tools/acceptance.py --extended
+# Optional complete backend/encoder comparisons:
+python tools/benchmark.py --mode export
+```
 
-| Bằng chứng | Phạm vi |
-|---|---|
-| [tests-source.txt](../verification/v1.0.0/tests-source.txt) | 62 unittest, source tree |
-| [tests-installed.txt](../verification/v1.0.0/tests-installed.txt) | 62 unittest, wheel đã cài |
-| [acceptance.json](../verification/v1.0.0/acceptance.json) | Demo preflight; H.264/yuv420p 320×180, 24 frame; full decode/QC |
-| [benchmark.json](../verification/v1.0.0/benchmark.json) | 12 frame 320×180, ba lượt sau warm-up; không gồm encode |
-| [manifest.json](../verification/v1.0.0/manifest.json) | Commit, hash wheel và hash các file bằng chứng |
+The default acceptance runs the full unittest suite, renders the animation demo,
+checks full decode and QC, and validates the JSON example. The extended mode
+also renders the classroom demos and checks the release sound waveform.
+Reports are written to output/ by default. Reviewed results replace the files in
+verification/; old results remain in Git history, not numbered directories.
 
-Log cài wheel gồm kiểm GPU trên Intel Iris Xe. Đây là một cấu hình Windows/Python
-3.12.4, không phải bằng chứng chạy trên mọi hệ điều hành hoặc GPU.
+Test source hashes use UTF-8/LF text so that Windows and Linux checkouts agree.
+Evidence file hashes cover the exact bytes of tests.txt and benchmark.json.
 
-Đường dẫn máy cá nhân trong báo cáo JSON được thay bằng tên logic. Các metric,
-findings và test status được giữ nguyên. Sanitization được ghi trong manifest.
-
-Chưa kiểm bằng GUI player, chưa nghe giọng TTS từ provider thực, chưa render toàn
-bộ preset project NEON. Hash file chứng minh tính toàn vẹn, không chứng minh danh tính người build.
+These local records are not CI attestations or proof of artistic quality. See
+[publishing](publishing.md) for publisher identity and the public CI workflow.
+GPU results apply only to the hardware recorded in the report. Real TTS-provider
+speech, GUI playback and all project-specific presets are not covered.

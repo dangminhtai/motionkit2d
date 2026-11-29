@@ -119,13 +119,15 @@ thể nhanh hơn GPUCanvas.
 Benchmark tái lập:
 
 ```powershell
-python tools/benchmark_v03.py
+python tools/benchmark.py --mode export
 python -m unittest discover -s tests -v
 ```
 
-Benchmark xuất cùng 60 frame 1080×1920 qua bốn cấu hình và ghi
-`output/v03/benchmark.json`; các MP4 được kiểm metadata/full decode. Đây là
-workload minh họa có lớp trong suốt và chữ, không phải tốc độ bảo đảm cho mọi project.
+Chế độ export so CPU một worker với CPU nhiều worker, rồi thêm GPU upload và
+GPU native khi có thiết bị. Encoder dùng chế độ auto và được ghi trong report.
+Kết quả ở `output/benchmark.json`; MP4 trong `output/benchmark-media/` được kiểm
+metadata/full decode. Dùng `--project` để chọn workload, `--mode frames` để chỉ
+đo frame pipeline mà không encode. Đây không phải tốc độ bảo đảm cho mọi project.
 
 Nguồn API: [ModernGL](https://moderngl.readthedocs.io/en/stable/reference/context.html),
 [NVENC/FFmpeg](https://docs.nvidia.com/video-technologies/video-codec-sdk/13.1/ffmpeg-with-nvidia-gpu/index.html).

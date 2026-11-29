@@ -71,9 +71,10 @@ python -m motionkit2d demo.py --verify --output demo.mp4
 
 The [API guide](https://github.com/dangminhtai/motionkit2d/blob/main/docs/guide.md)
 describes the current API. Versioned historical reports are separate from it.
-[Verification records](https://github.com/dangminhtai/motionkit2d/tree/main/verification/v1.0.0)
-contain the original local 1.0.0 test logs, media checks and file hashes, with scope
-and limitations. These are local test evidence, not CI attestations.
+[Verification records](https://github.com/dangminhtai/motionkit2d/tree/main/verification)
+contain one current test log, acceptance report and benchmark, with scope and
+limitations. These are local test evidence, not CI attestations. Prior records
+remain in Git history rather than parallel files in the working tree.
 
 The source distribution includes docs/, verification/, examples/ and tests/.
 The installed wheel contains the runtime library and bundled fonts.
@@ -87,7 +88,7 @@ for the distinction between file hashes and publisher identity attestations.
 python -m pip install -e ".[gpu,quality]"
 python -m unittest discover -s tests -v
 python -m motionkit2d examples/episode.json --validate
-python -m motionkit2d examples/roadmap.py --quality
+python -m motionkit2d examples/animation.py --quality
 ```
 
 The examples/ and tests/ commands require the repository or source distribution.

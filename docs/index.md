@@ -5,7 +5,6 @@ metadata, không thay đổi hành vi runtime của 1.0.0.
 
 - [Cài đặt và ví dụ](../README.md)
 - [API contract và hướng dẫn](guide.md)
-- [Drawing, timeline và rig reference](reference.md)
 - [GPU rendering và encoding](gpu.md)
 - [Phạm vi kiểm thử và bằng chứng](verification.md)
 - [Publish và provenance](publishing.md)

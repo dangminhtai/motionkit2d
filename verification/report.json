@@ -1,6 +1,28 @@
 {
-  "version": "1.0.0",
+  "version": "1.0.1",
   "package_path": "<installed-wheel>/motionkit2d/__init__.py",
+  "environment": {
+    "python": "3.12.4",
+    "platform": "Windows-11-10.0.26100-SP0",
+    "gpu": {
+      "available": true,
+      "vendor": "Intel",
+      "renderer": "Intel(R) Iris(R) Xe Graphics",
+      "version": "3.3.0 - Build 31.0.101.5081"
+    }
+  },
+  "test_sources_sha256": {
+    "test_acceleration.py": "583bc062b1eded8c040f3af8dde10108c804d6da85bbf2897bfc46b66eb6fcb5",
+    "test_director.py": "e8621dc3cb4915a4a2725cfdae94e2f9e2aa8473ecef2731532858b4fac88088",
+    "test_integration.py": "af56a35125d28cf777fa0153468f97288a812abd9fb96ab4361c3482f0409281",
+    "test_motionkit.py": "684bbc04a1d49b9d27a56ee4e70628dfd2a66bfe2b1e312871d8f070b401ec05",
+    "test_rig_timeline_audio.py": "ec2d88528637ee68abe3146f2dcbba654cf7ab2c238d7cd911e85fd496362c62"
+  },
+  "tests": {
+    "status": "PASS",
+    "count": 62,
+    "skips_reported": 0
+  },
   "preflight": {
     "status": "PASS",
     "scenes": 2,
@@ -115,5 +137,58 @@
       "Black/flash/motion checks are pixel heuristics and may flag intentional cuts.",
       "PASS describes implemented technical checks, not artistic acceptance."
     ]
-  }
+  },
+  "scope": "Installed library tested against the current checkout; not a CI attestation.",
+  "classroom": {
+    "loi_hoi_tham": {
+      "width": 960,
+      "height": 540,
+      "avg_frame_rate": "30/1",
+      "nb_read_frames": "264",
+      "codec_name": "h264",
+      "pix_fmt": "yuv420p",
+      "seconds": 8.8,
+      "audio_streams": 0,
+      "decode": "ok"
+    },
+    "vao_lop": {
+      "width": 960,
+      "height": 540,
+      "avg_frame_rate": "24/1",
+      "nb_read_frames": "197",
+      "codec_name": "h264",
+      "pix_fmt": "yuv420p",
+      "seconds": 8.208333,
+      "audio_streams": 1,
+      "decode": "ok",
+      "audio_signal": {
+        "start": 3.5,
+        "before": 0.0,
+        "during": 0.10481104999780655,
+        "after": 0.0
+      }
+    },
+    "vao_lop_doc": {
+      "width": 540,
+      "height": 960,
+      "avg_frame_rate": "24/1",
+      "nb_read_frames": "197",
+      "codec_name": "h264",
+      "pix_fmt": "yuv420p",
+      "seconds": 8.208333,
+      "audio_streams": 1,
+      "decode": "ok",
+      "audio_signal": {
+        "start": 3.5,
+        "before": 0.0,
+        "during": 0.10481104999780655,
+        "after": 0.0
+      }
+    }
+  },
+  "evidence_sha256": {
+    "tests.txt": "ba35720108ebe6f8725b8a14878299e3eb28c2e0e6587d690279576128531e0d",
+    "benchmark.json": "b32ea2eb0180195e7509ed0d720c15c091b38b5e974fde4790da0579b36c72b2"
+  },
+  "test_sources_encoding": "UTF-8/LF"
 }

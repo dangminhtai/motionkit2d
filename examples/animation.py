@@ -1,4 +1,4 @@
-"""v1 demo: real polygon morph, gravity particles and procedural character."""
+"""Demo: polygon morph, gravity particles and a procedural character."""
 from motionkit2d import (Character, Transform, Scene, SceneGraph, Node, Video,
     Emitter, morph_polygon, draw, Rect)
 

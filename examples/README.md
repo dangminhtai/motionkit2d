@@ -3,7 +3,7 @@
 Run from the repository root after installing the package.
 
 ```shell
-python -m motionkit2d examples/roadmap.py --backend cpu --encoder cpu
+python -m motionkit2d examples/animation.py --backend cpu --encoder cpu
 python -m motionkit2d examples/director.py --storyboard
 python -m motionkit2d examples/episode.json --validate
 ```

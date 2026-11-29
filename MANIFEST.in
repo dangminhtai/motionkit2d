@@ -4,7 +4,6 @@ recursive-include verification *.md *.txt *.json
 recursive-include examples *.py *.json *.md
 recursive-include tools *.py *.ps1
 recursive-include tests *.py
-recursive-include benchmarks *.json
 recursive-include src/motionkit2d *.py *.ttf LICENSE.txt
 prune .git
 prune .github
@@ -17,4 +16,7 @@ prune template
 prune audio
 prune output
 global-exclude __pycache__ *.py[cod] .env .env.*
-exclude tools/release_milestone.py tools/acceptance_v04.py
+exclude tools/release_milestone.py tools/*_v*.py tests/test_v*.py
+prune verification/v1.0.0
+prune verification/v1.0.1
+prune benchmarks

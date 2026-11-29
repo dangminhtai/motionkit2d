@@ -2,6 +2,7 @@
 from pathlib import Path
 import re
 from zipfile import ZipFile, ZIP_DEFLATED
+from check_repository import revision_name
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -11,9 +12,9 @@ def main():
     destination=ROOT/'dist'/f'MotionKit2D-v{version}.zip'
     destination.parent.mkdir(exist_ok=True)
     files=[ROOT/name for name in ('README.md','pyproject.toml','setup.cfg','MANIFEST.in','.gitignore','.gitattributes')]
-    for folder in ('src/motionkit2d','tests','examples','tools','benchmarks','docs','verification'):
+    for folder in ('src/motionkit2d','tests','examples','tools','docs','verification'):
         for path in (ROOT/folder).rglob('*'):
-            if path.is_file() and '__pycache__' not in path.parts and path.suffix in {'.py','.json','.ps1','.ttf','.txt','.md'} and path.name not in {'release_milestone.py','acceptance_v04.py'}:
+            if path.is_file() and '__pycache__' not in path.parts and path.suffix in {'.py','.json','.ps1','.ttf','.txt','.md'} and path.name!='release_milestone.py' and not any(revision_name(p) for p in path.relative_to(ROOT).parts):
                 files.append(path)
     with ZipFile(destination,'w',ZIP_DEFLATED) as archive:
         for path in sorted(set(files)):
