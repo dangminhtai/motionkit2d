@@ -1,127 +1,94 @@
-# MotionKit 2D v1.0
+# MotionKit2D
 
-Đọc [V1.md](V1.md) cho public API contract, roadmap v0.5–v1.0,
-constraints/navigation, morph/particles/physics, mixer/loudness/TTS adapters,
-manifest includes/preflight, QC CLI, benchmark và nghiệm thu.
+Python tools for procedural 2D animation: characters, scene graphs, cameras,
+anchored props, animated text, audio mixing and H.264 video export.
 
-Các phần v0.4 dưới đây giữ lại để hướng dẫn API nền tảng.
+[Repository](https://github.com/dangminhtai/motionkit2d) |
+[Documentation](https://github.com/dangminhtai/motionkit2d/blob/main/docs/index.md) |
+[Verification evidence](https://github.com/dangminhtai/motionkit2d/blob/main/docs/verification.md) |
+[Issues](https://github.com/dangminhtai/motionkit2d/issues)
 
-v0.4 bổ sung Character Builder/Face/action channels, SceneGraph/Camera2D,
-environment có anchor, effect/transition registry, AnimatedText, audio envelope/
-ducking/beat analysis, JSON compiler và quality diagnostics. Giữ API v0.3.
-Chi tiết năng lực thực tế, JSON contract và các phần roadmap chưa hoàn tất:
-[UPGRADE.md](UPGRADE.md). Bằng chứng nghiệm thu: [acceptance_v04.md](acceptance_v04.md).
+## Install
 
-```powershell
-python -m pip install -e ".[gpu,quality]"
-python -m motionkit2d examples/episode.json --backend cpu --encoder cpu --workers 2
-python -m motionkit2d examples/director.py --storyboard
+Requires Python 3.10+. Install FFmpeg and ffprobe separately and add them to PATH
+for video export, audio processing and media verification.
+
+```shell
+python -m pip install motionkit2d
+# Optional OpenGL support and font glyph checks:
+python -m pip install "motionkit2d[gpu,quality]"
 ```
 
-Thư viện Python dựng motion graphics 2D bằng code: tra asset, tạo nhân vật,
-gắn đạo cụ theo điểm neo, đồng bộ hành động qua cue và xuất MP4 H.264.
-API v0.1 (`draw.person`, `Scene`, `Transition`, `Video`, CLI) tiếp tục dùng được.
+## Run an animation
 
-v0.3 bổ sung GPUCanvas (OpenGL), downsample Lanczos bằng shader, encoder phần
-cứng NVENC/QSV/AMF và render frame Pillow song song trên Windows/Linux.
-`auto` chọn đường dùng được: với project Pillow một worker, đo CPU resize so với
-GPU upload/filter/readback; với nhiều worker giữ resize trên CPU để giảm IPC.
-Scene có `gpu_paint` dùng đường vẽ GPU; `paint` vẫn là fallback CPU.
-
-```powershell
-python -m pip install ".[gpu]"
-python -m motionkit2d --devices
-python -m motionkit2d examples/gpu_showcase.py --backend gpu --encoder nvenc --speed fast
-python -m motionkit2d examples/loi_hoi_tham.py --workers auto --encoder auto --speed fast
-```
-
-Đọc [GPU.md](GPU.md) để biết cách chuyển painter sang GPU, giới hạn và lệnh đo
-tốc độ. CLI in backend/thiết bị/encoder thực tế, số worker và thời gian render.
-Pillow tùy ý trong project cũ không tự chuyển thành GPU; tốc độ phụ thuộc cảnh
-và chi phí truyền ảnh. Không có ModernGL hoặc GPU thì `auto` dùng CPU.
-
-Mở trước `output/vao_lop_storyboard.png`, sau đó xem `output/vao_lop.mp4` và
-`output/vao_lop_doc.mp4`. Hai bản dùng chung choreography trong
-`examples/classroom.py`; bản dọc đổi ngoại hình và layout.
-
-## Cài và chạy — PowerShell
-
-Python >=3.10, FFmpeg có libx264 và ffprobe trong PATH. Từ thư mục repo:
-
-```powershell
-python -m build --wheel --no-isolation
-python -m venv --system-site-packages .venv-accept
-.\.venv-accept\Scripts\python.exe -m pip install --no-deps --force-reinstall .\dist\motionkit2d-1.0.0-py3-none-any.whl
-# GPU là dependency tùy chọn; bỏ dòng này nếu chỉ cần CPU.
-.\.venv-accept\Scripts\python.exe -m pip install "moderngl>=5.12,<6"
-# Nếu môi trường chưa có Pillow/numpy: bỏ --no-deps ở lệnh trên.
-.\.venv-accept\Scripts\python.exe -m motionkit2d --catalog
-.\.venv-accept\Scripts\python.exe tools\acceptance.py
-# Nghiệm thu thêm API và JSON demo v0.4:
-.\.venv-accept\Scripts\python.exe tools\acceptance_v04.py
-```
-
-`acceptance.py` chạy suite từ wheel đã cài, tạo âm thử nguyên bản, render cả demo
-cũ lẫn hai biến thể mới bằng CLI, xuất storyboard và 12 frame liên tiếp quanh
-frame thả, ffprobe/full decode và kiểm tra waveform. Log ở `output/tests_installed.txt`,
-metadata/tín hiệu ở `output/acceptance_results.json`. Dependencies runtime là
-Pillow và numpy; build cần setuptools, wheel, build.
-
-Chạy riêng từng bước với interpreter đã cài package:
-
-```powershell
-python examples\make_demo_audio.py
-python -m motionkit2d examples\vao_lop.py
-python -m motionkit2d examples\vao_lop_doc.py
-python -m motionkit2d examples\vao_lop.py --verify
-python -m motionkit2d examples\vao_lop.py --strip 79:91
-python -m motionkit2d examples\vao_lop.py --frame 84
-python -m motionkit2d examples\loi_hoi_tham.py --storyboard
-python -m unittest discover -s tests -v
-```
-
-Với môi trường riêng, thay `python` bằng `.\.venv-accept\Scripts\python.exe`.
-`--audio file.wav` vẫn ghép track cũ; `Video(audio=...)` thêm các cue độc lập.
-Không có nguồn audio thì xuất im lặng. Dùng `--expect-audio` khi verify video có
-track được thêm qua `--audio`. CLI tự nhận audio khai báo trong `VIDEO`.
-
-## Dự án mới
+Save as `demo.py`:
 
 ```python
-from motionkit2d import Character, Appearance, Transform, Scene, Video, draw, walk
+from motionkit2d import Character, Scene, SceneGraph, Node, Transform, Video
 
-student = Character(Appearance(shirt='#A66E83', hairstyle='long'),
-    pose=lambda t: walk(t), transform=lambda t: Transform(100+50*t, 420))
-
-def paint(im, f):
-    draw.stage(im, f.t, theme='blue', floor=420)
-    student.draw(im, f.t)
-
-VIDEO = Video([Scene('Đến lớp', 4, paint)], width=960, height=540)
+actor = Character(transform=Transform(160, 160, .6))
+actor.perform(body="walk", arms="wave", face="happy")
+graph = SceneGraph([Node("actor", actor)])
+VIDEO = Video([Scene("Hello", 2, graph)], width=320, height=180, fps=24)
 ```
 
-Tra `API.md` cho rig, pose, anchor, custom asset, cue, layout, audio và quy ước
-frame chuyển cảnh. `PROMPT.md` hướng dẫn agent nhận brief mới.
+```shell
+python -m motionkit2d demo.py --frame 12 --output preview.png
+python -m motionkit2d demo.py --backend cpu --encoder cpu --output demo.mp4
+python -m motionkit2d demo.py --verify --output demo.mp4
+```
 
-## Thiết kế và giới hạn
+## Current API
 
-- Canvas raster 2×; tọa độ API là design pixel, gốc trên trái. Scale >0, rotation
-  dương ngược chiều kim đồng hồ; flip phản chiếu theo trục x local.
-- Rig 2D procedural, action channels và facial expression. Reach dùng IK hai đoạn dài 39 pixel,
-  báo lỗi khi đích vượt tầm. Tỉ lệ thân/chân/đầu, màu và kiểu tóc có cấu hình riêng.
-- Attachment lấy mẫu theo thời gian, giữ vị trí/hướng/scale khi thả;
-  chưa có va chạm, trọng lực hay bộ tự lập kế hoạch từ ngôn ngữ tự nhiên.
-- Text đo glyph, chuẩn hóa NFC, wrap và shrink; vượt giới hạn ở cỡ tối thiểu
-  sẽ báo lỗi để người viết sửa bố cục.
-- Registry Python cho project đăng ký package.name. Dự án Python chạy code trực tiếp.
-- AudioCue nhận file có sẵn, trim/loop/fade/envelope và cue-based ducking; không có TTS.
-  Mix giữ gain riêng (`normalize=0`); chọn volume để tránh clipping.
-- Transition mặc định đóng băng cảnh trước như v0.1; `mode='overlap'`
-  cho cả hai cảnh chuyển động. Không hỗ trợ ba cảnh chồng nhau.
+| Area | Entry points |
+|---|---|
+| Characters | CharacterBuilder, Face, Action, Character.perform |
+| Scenes and cameras | Node, SceneGraph, Camera2D; separate world/HUD roots |
+| Props | Asset, Registry, Prop, Attachment and named anchors |
+| Spatial layout | Rect, SafeZone, fit, arrange, find_path, MotionPath |
+| Animation | Track, Emitter, morph_polygon, Ballistic, spring |
+| Typography | AnimatedText, NFC/wrapping/shrinking, stroke, subtitle timing |
+| Audio | AudioCue, mix_audio, BeatTrack, loudness, normalize_audio |
+| Data | JSON manifests, includes, preset files, preflight |
+| Quality checks | Full decode, bounds, reading time, clipping, pixel heuristics |
 
-Chi tiết nghiệm thu, ảnh đã mở và các hạn chế: `acceptance.md`.
+## Limits
 
-Đã sửa lỗi Windows: renderer cũ di chuyển MP4 từ thư mục tạm riêng khiến
-desktop user không có quyền đọc file do tài khoản sandbox tạo. Renderer hiện
-tạo staging trực tiếp ở thư mục xuất để kế thừa quyền. Có regression test DACL;
-chi tiết tái hiện và khắc phục trong `acceptance.md`.
+- Characters and social/object actions are procedural gestures. The caller must
+  stage contact, partner placement and object transfers; there is no acting planner.
+- Polygon morph requires corresponding vertices. Physics includes ballistics,
+  ground bounce and springs, not a general rigid-body solver.
+- Attachment freezes its transform on release. Falling motion requires a separate
+  trajectory or physics model.
+- Native GPU drawing requires gpu_paint. Scene graphs and Pillow callbacks raster
+  on CPU; GPU upload/downsample does not convert Pillow code into shaders.
+- SpeechSynthesizer accepts a caller-configured provider. No voice model or forced
+  alignment is bundled. Beat/BPM detection is an onset heuristic.
+- QC may flag intentional cuts/black frames. PASS covers implemented technical
+  checks and does not certify artistic quality or flash safety.
+
+## Documentation and verification
+
+The [API guide](https://github.com/dangminhtai/motionkit2d/blob/main/docs/guide.md)
+describes the current API. Versioned historical reports are separate from it.
+[Verification records](https://github.com/dangminhtai/motionkit2d/tree/main/verification/v1.0.0)
+contain the original local 1.0.0 test logs, media checks and file hashes, with scope
+and limitations. These are local test evidence, not CI attestations.
+
+The source distribution includes docs/, verification/, examples/ and tests/.
+The installed wheel contains the runtime library and bundled fonts.
+Version 1.0.1 changes documentation, packaging and metadata, not animation behavior.
+See [publishing/provenance](https://github.com/dangminhtai/motionkit2d/blob/main/docs/publishing.md)
+for the distinction between file hashes and publisher identity attestations.
+
+## Develop from source
+
+```shell
+python -m pip install -e ".[gpu,quality]"
+python -m unittest discover -s tests -v
+python -m motionkit2d examples/episode.json --validate
+python -m motionkit2d examples/roadmap.py --quality
+```
+
+The examples/ and tests/ commands require the repository or source distribution.
+--quality exits with 0 for PASS, 1 for FAIL, and 2 for INCOMPLETE.

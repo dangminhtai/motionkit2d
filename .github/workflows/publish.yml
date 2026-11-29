@@ -1,0 +1,75 @@
+name: Build, verify and publish
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install build tools and FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install build twine
+      - name: Build only this release
+        run: |
+          python -m build --outdir release-dist
+          python - <<'PY'
+          import os, tomllib
+          version = tomllib.load(open('pyproject.toml', 'rb'))['project']['version']
+          ref = os.environ['GITHUB_REF']
+          if ref.startswith('refs/tags/'):
+              assert ref == 'refs/tags/v' + version, 'Tag/package version mismatch'
+          PY
+      - name: Check package metadata and archives
+        run: |
+          python -m twine check --strict release-dist/*
+          python tools/check_distribution.py release-dist
+      - name: Install wheel and verify
+        run: |
+          python -m pip install release-dist/*.whl
+          python -m pip install 'fonttools>=4,<5'
+          mkdir -p output
+          python -m unittest discover -s tests -v > output/tests-ci.txt 2>&1
+          python tools/acceptance_v1.py
+      - name: Preserve test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verification
+          path: |
+            output/tests-ci.txt
+            output/tests_v1_installed.txt
+            output/acceptance_v1.json
+      - name: Preserve distributions
+        uses: actions/upload-artifact@v4
+        with:
+          name: distributions
+          path: release-dist/*
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v') && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/motionkit2d/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: distributions
+          path: dist/
+      - name: Publish with OIDC identity and attestations
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          attestations: true

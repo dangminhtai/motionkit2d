@@ -1,0 +1,19 @@
+include README.md pyproject.toml setup.cfg MANIFEST.in
+recursive-include docs *.md
+recursive-include verification *.md *.txt *.json
+recursive-include examples *.py *.json
+recursive-include tools *.py *.ps1
+recursive-include tests *.py
+recursive-include benchmarks *.json
+recursive-include src/motionkit2d *.py *.ttf LICENSE.txt
+prune .git
+prune .github
+prune .venv-accept
+prune .venv-v04
+prune build
+prune dist
+prune projects
+prune template
+prune audio
+prune output
+global-exclude __pycache__ *.py[cod] .env .env.*

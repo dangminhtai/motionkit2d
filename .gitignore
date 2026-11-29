@@ -9,6 +9,7 @@ __pycache__/
 # Build and package metadata
 /build/
 /dist/
+/release-dist/
 *.egg-info/
 .eggs/
 

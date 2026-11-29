@@ -1,0 +1,119 @@
+{
+  "version": "1.0.0",
+  "package_path": "<installed-wheel>/motionkit2d/__init__.py",
+  "preflight": {
+    "status": "PASS",
+    "scenes": 2,
+    "graph_frames_checked": 144,
+    "frame_count": 132
+  },
+  "metadata": {
+    "width": 320,
+    "height": 180,
+    "avg_frame_rate": "24/1",
+    "nb_read_frames": "24",
+    "codec_name": "h264",
+    "pix_fmt": "yuv420p",
+    "seconds": 1.0,
+    "audio_streams": 0,
+    "decode": "ok"
+  },
+  "qc": {
+    "status": "PASS",
+    "frames_checked": 24,
+    "coverage": {
+      "metadata": "PASS",
+      "frames": "PASS",
+      "layout": "PASS",
+      "audio": "N/A"
+    },
+    "findings": [
+      {
+        "check": "safe_zone",
+        "status": "PASS",
+        "severity": "warning",
+        "subject": "actor",
+        "expected": "Bounds inside safe zone",
+        "actual": "Rect(x=63.599999999999994, y=21.349999999999994, width=61.26636039685053, height=138.05)",
+        "time": 0
+      },
+      {
+        "check": "safe_zone",
+        "status": "PASS",
+        "severity": "warning",
+        "subject": "shape",
+        "expected": "Bounds inside safe zone",
+        "actual": "Rect(x=160.0, y=25.0, width=90.0, height=85.0)",
+        "time": 0
+      },
+      {
+        "check": "safe_zone",
+        "status": "PASS",
+        "severity": "warning",
+        "subject": "particles",
+        "expected": "Bounds inside safe zone",
+        "actual": "Rect(x=195.0, y=45.0, width=60.0, height=80.0)",
+        "time": 0
+      },
+      {
+        "check": "safe_zone",
+        "status": "PASS",
+        "severity": "warning",
+        "subject": "actor",
+        "expected": "Bounds inside safe zone",
+        "actual": "Rect(x=63.599999999999994, y=21.349999999999994, width=61.26636039685053, height=138.05)",
+        "time": 0.5
+      },
+      {
+        "check": "safe_zone",
+        "status": "PASS",
+        "severity": "warning",
+        "subject": "shape",
+        "expected": "Bounds inside safe zone",
+        "actual": "Rect(x=160.0, y=25.0, width=90.0, height=85.0)",
+        "time": 0.5
+      },
+      {
+        "check": "safe_zone",
+        "status": "PASS",
+        "severity": "warning",
+        "subject": "particles",
+        "expected": "Bounds inside safe zone",
+        "actual": "Rect(x=195.0, y=45.0, width=60.0, height=80.0)",
+        "time": 0.5
+      },
+      {
+        "check": "safe_zone",
+        "status": "PASS",
+        "severity": "warning",
+        "subject": "actor",
+        "expected": "Bounds inside safe zone",
+        "actual": "Rect(x=63.599999999999994, y=21.349999999999994, width=61.32320466438799, height=138.05)",
+        "time": 0.9583333333333334
+      },
+      {
+        "check": "safe_zone",
+        "status": "PASS",
+        "severity": "warning",
+        "subject": "shape",
+        "expected": "Bounds inside safe zone",
+        "actual": "Rect(x=160.0, y=25.0, width=90.0, height=85.0)",
+        "time": 0.9583333333333334
+      },
+      {
+        "check": "safe_zone",
+        "status": "PASS",
+        "severity": "warning",
+        "subject": "particles",
+        "expected": "Bounds inside safe zone",
+        "actual": "Rect(x=195.0, y=45.0, width=60.0, height=80.0)",
+        "time": 0.9583333333333334
+      }
+    ],
+    "limits": [
+      "Layout sampled at scene start/middle/end; masks and glyph shapes are not inferred.",
+      "Black/flash/motion checks are pixel heuristics and may flag intentional cuts.",
+      "PASS describes implemented technical checks, not artistic acceptance."
+    ]
+  }
+}
