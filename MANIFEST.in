@@ -1,7 +1,7 @@
 include README.md pyproject.toml setup.cfg MANIFEST.in
 recursive-include docs *.md
 recursive-include verification *.md *.txt *.json
-recursive-include examples *.py *.json
+recursive-include examples *.py *.json *.md
 recursive-include tools *.py *.ps1
 recursive-include tests *.py
 recursive-include benchmarks *.json
@@ -17,3 +17,4 @@ prune template
 prune audio
 prune output
 global-exclude __pycache__ *.py[cod] .env .env.*
+exclude tools/release_milestone.py tools/acceptance_v04.py

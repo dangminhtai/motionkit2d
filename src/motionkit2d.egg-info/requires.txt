@@ -1,5 +1,0 @@
-Pillow<14,>=10.4
-numpy<3,>=1.26
-
-[gpu]
-moderngl<6,>=5.12

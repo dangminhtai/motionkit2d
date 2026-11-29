@@ -5,8 +5,11 @@ metadata, không thay đổi hành vi runtime của 1.0.0.
 
 - [Cài đặt và ví dụ](../README.md)
 - [API contract và hướng dẫn](guide.md)
+- [Drawing, timeline và rig reference](reference.md)
+- [GPU rendering và encoding](gpu.md)
 - [Phạm vi kiểm thử và bằng chứng](verification.md)
 - [Publish và provenance](publishing.md)
 
-Các báo cáo acceptance_v04.md/UPGRADE.md ở root là tài liệu lịch sử v0.4, không
-được dùng làm danh sách giới hạn hiện tại.
+Kế hoạch và báo cáo phiên bản cũ nằm trong
+[tag lịch sử](https://github.com/dangminhtai/motionkit2d/tree/v1.0.1).
+Bằng chứng đã công bố vẫn được giữ trong verification/.

@@ -42,3 +42,21 @@ Desktop.ini
 template
 projects
 audio
+
+# Retired local planning notes and release snapshots (history remains in tags).
+/MotionKit2D*.zip
+/API.md
+/GPU.md
+/PROMPT.md
+/V1.md
+/UPGRADE.md
+/acceptance.md
+/acceptance_v03.md
+/acceptance_v04.md
+/checklists.md
+/plan.md
+/plan_upgrade.md
+/plan_v03.md
+/roadmap_v1.md
+/tools/release_milestone.py
+/tools/acceptance_v04.py

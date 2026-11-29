@@ -10,10 +10,10 @@ def main():
     version=re.search(r'^version = "([^"]+)"', (ROOT/'pyproject.toml').read_text(encoding='utf-8'),re.MULTILINE)[1]
     destination=ROOT/'dist'/f'MotionKit2D-v{version}.zip'
     destination.parent.mkdir(exist_ok=True)
-    files=[*ROOT.glob('*.md'),ROOT/'pyproject.toml',ROOT/'setup.cfg',ROOT/'.gitignore']
-    for folder in ('src/motionkit2d','tests','examples','tools','benchmarks'):
+    files=[ROOT/name for name in ('README.md','pyproject.toml','setup.cfg','MANIFEST.in','.gitignore','.gitattributes')]
+    for folder in ('src/motionkit2d','tests','examples','tools','benchmarks','docs','verification'):
         for path in (ROOT/folder).rglob('*'):
-            if path.is_file() and '__pycache__' not in path.parts and path.suffix in {'.py','.json','.ps1','.ttf','.txt'}:
+            if path.is_file() and '__pycache__' not in path.parts and path.suffix in {'.py','.json','.ps1','.ttf','.txt','.md'} and path.name not in {'release_milestone.py','acceptance_v04.py'}:
                 files.append(path)
     with ZipFile(destination,'w',ZIP_DEFLATED) as archive:
         for path in sorted(set(files)):
