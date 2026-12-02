@@ -1,35 +1,158 @@
 {
-  "version": "1.0.2",
+  "version": "1.1.0rc1",
+  "mode": "matrix",
   "python": "3.12.4",
   "platform": "Windows-11-10.0.26100-SP0",
-  "dimensions": [
-    320,
-    180
-  ],
-  "frames": 12,
   "repeats": 3,
-  "cpu": {
-    "seconds_runs": [
-      0.08727740000176709,
-      0.08514880000075209,
-      0.08853740000267862
-    ],
-    "median_fps": 137.49263841220107,
-    "sha256": "c292dd3840cafec365216e04a154534e10ec9eacd9705b4fe54047ed59df67b7"
+  "cases": {
+    "1280x720/nodes-10": {
+      "startup_seconds": 0.043546799999603536,
+      "seconds_runs": [
+        0.041976599999543396,
+        0.07476299999962066,
+        0.051904900000408816
+      ],
+      "median_seconds": 0.051904900000408816,
+      "sha256": "7b81d4c72fc8591010695d3922d281f6d842f58fe9ed539325d4a44d062bd041",
+      "rss_bytes_after": 44498944
+    },
+    "1280x720/nodes-100": {
+      "startup_seconds": 0.056017200000496814,
+      "seconds_runs": [
+        0.04816879999998491,
+        0.07387479999943025,
+        0.08391540000047826
+      ],
+      "median_seconds": 0.07387479999943025,
+      "sha256": "502eaed2de8ce03a4d9a08f9e8f26efad4452d6f7352591434be987f5eba8da1",
+      "rss_bytes_after": 44695552
+    },
+    "1280x720/nodes-1000": {
+      "startup_seconds": 0.136275800000476,
+      "seconds_runs": [
+        0.1185630999998466,
+        0.16744569999991654,
+        0.15241030000015598
+      ],
+      "median_seconds": 0.15241030000015598,
+      "sha256": "25f0d7b8a591219530840b000cd80222fba3163c8c2e8c33696cd00f9607fbd1",
+      "rss_bytes_after": 45416448
+    },
+    "1280x720/text": {
+      "seconds_runs": [
+        0.08395949999976438,
+        0.06684179999956541,
+        0.0582023000006302
+      ],
+      "median_seconds": 0.06684179999956541,
+      "rss_bytes_after": 45809664
+    },
+    "1920x1080/nodes-10": {
+      "startup_seconds": 0.08914360000017041,
+      "seconds_runs": [
+        0.08728820000033011,
+        0.09565900000052352,
+        0.08932290000029752
+      ],
+      "median_seconds": 0.08932290000029752,
+      "sha256": "5db9bd4d8d6d09500fd7c303f845abe73d65261828333ff9a869a2f8a1335d4d",
+      "rss_bytes_after": 50176000
+    },
+    "1920x1080/nodes-100": {
+      "startup_seconds": 0.09301230000073701,
+      "seconds_runs": [
+        0.09264879999955156,
+        0.09149739999975282,
+        0.0951762000004237
+      ],
+      "median_seconds": 0.09264879999955156,
+      "sha256": "b7502d5c1de4f776247c8695687891889a9a4cde875796d165350134c97644b9",
+      "rss_bytes_after": 50253824
+    },
+    "1920x1080/nodes-1000": {
+      "startup_seconds": 0.14895359999991342,
+      "seconds_runs": [
+        0.1576902999995582,
+        0.17539300000044022,
+        0.17346959999940736
+      ],
+      "median_seconds": 0.17346959999940736,
+      "sha256": "f25366055ec97db53e7e73ada1ef87cc0c0789aa91041a9c9f02c1ffed3029d8",
+      "rss_bytes_after": 50294784
+    },
+    "1920x1080/text": {
+      "seconds_runs": [
+        0.135436500000651,
+        0.14394289999927423,
+        0.13878180000028806
+      ],
+      "median_seconds": 0.13878180000028806,
+      "rss_bytes_after": 50614272
+    }
   },
-  "gpu_info": {
-    "available": true,
-    "vendor": "Intel",
-    "renderer": "Intel(R) Iris(R) Xe Graphics",
-    "version": "3.3.0 - Build 31.0.101.5081"
-  },
-  "gpu_upload": {
-    "seconds_runs": [
-      0.07523560000117868,
-      0.07209449999936623,
-      0.08255370000188123
+  "export": {
+    "backend": "cpu",
+    "encoder": "libx264",
+    "speed": "balanced",
+    "workers": 1,
+    "gpu": null,
+    "gpu_fallback": null,
+    "resize_probe_seconds": null,
+    "encoder_probes": [
+      {
+        "available": true,
+        "codec": "libx264"
+      }
     ],
-    "median_fps": 159.4989605959413,
-    "sha256": "5b149257cda9efe33861922e943b3c0f45233766c8871a682b2977dd65d8c30c"
+    "native_gpu_scenes": 0,
+    "seconds": 0.6647332999991704,
+    "frames": 72,
+    "fps": 108.31411635326506,
+    "verification": {
+      "width": 320,
+      "height": 240,
+      "avg_frame_rate": "12/1",
+      "nb_read_frames": "72",
+      "codec_name": "h264",
+      "pix_fmt": "yuv420p",
+      "seconds": 6.0,
+      "audio_streams": 0,
+      "decode": "ok"
+    },
+    "wall_seconds": 0.7578485000003639,
+    "rss_bytes_after": 50774016
+  },
+  "long_export": {
+    "backend": "cpu",
+    "encoder": "libx264",
+    "speed": "balanced",
+    "workers": 1,
+    "gpu": null,
+    "gpu_fallback": null,
+    "resize_probe_seconds": null,
+    "encoder_probes": [
+      {
+        "available": true,
+        "codec": "libx264"
+      }
+    ],
+    "native_gpu_scenes": 0,
+    "seconds": 5.5003633999995145,
+    "frames": 1440,
+    "fps": 261.80088391980195,
+    "verification": {
+      "width": 320,
+      "height": 180,
+      "avg_frame_rate": "24/1",
+      "nb_read_frames": "1440",
+      "codec_name": "h264",
+      "pix_fmt": "yuv420p",
+      "seconds": 60.0,
+      "audio_streams": 0,
+      "decode": "ok"
+    },
+    "wall_seconds": 5.661892600000101,
+    "rss_bytes_before": 50774016,
+    "rss_bytes_after": 52715520
   }
 }

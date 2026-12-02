@@ -1,5 +1,5 @@
 {
-  "version": "1.0.2",
+  "version": "1.1.0rc1",
   "package_path": "<installed-wheel>/motionkit2d/__init__.py",
   "environment": {
     "python": "3.12.4",
@@ -13,15 +13,17 @@
   },
   "test_sources_encoding": "UTF-8/LF",
   "test_sources_sha256": {
-    "test_acceleration.py": "583bc062b1eded8c040f3af8dde10108c804d6da85bbf2897bfc46b66eb6fcb5",
-    "test_director.py": "e8621dc3cb4915a4a2725cfdae94e2f9e2aa8473ecef2731532858b4fac88088",
+    "test_acceleration.py": "6289bdeae6127d2122ba746667b5cd491896d7ef110d63bfd9566b325f8840e2",
+    "test_director.py": "8e87920507c72247e5e3c343eba277aa40a5e48d5f477296791995fd425a6884",
     "test_integration.py": "af56a35125d28cf777fa0153468f97288a812abd9fb96ab4361c3482f0409281",
-    "test_motionkit.py": "684bbc04a1d49b9d27a56ee4e70628dfd2a66bfe2b1e312871d8f070b401ec05",
+    "test_interactions.py": "5817c4863d59478ae8cad3be9ca048abc72c676301a7d3c006e8848d8deca7ac",
+    "test_motionkit.py": "e8783023633303202adb3c19a0ea2dfcc218273520c89de2059577ea40d9119b",
+    "test_preview.py": "92b2b5c84f094290e2417cc818b461433ce01bf1fa628678b92d264cdd225b32",
     "test_rig_timeline_audio.py": "ec2d88528637ee68abe3146f2dcbba654cf7ab2c238d7cd911e85fd496362c62"
   },
   "tests": {
     "status": "PASS",
-    "count": 62,
+    "count": 81,
     "skips_reported": 0
   },
   "preflight": {
@@ -188,7 +190,7 @@
     }
   },
   "evidence_sha256": {
-    "tests.txt": "a01eb952a0c1b3f2fef567b86ad4c62e012b039e3a536bcb75f83c74d205c521",
-    "benchmark.json": "be339777fbcbccf6e7b35f2e8bcd3cfbdaf024087d73fe68ffeef6dd0e2c6639"
+    "tests.txt": "34f9e7bbe22a716fbfa7b9f671f83f814924e142d2e64fb52fd3007dd3941421",
+    "benchmark.json": "17935e7f4198117520c6d40ae5fb65d8923e02d5c59a380e1f3725f8163d9938"
   }
 }

@@ -5,14 +5,14 @@ The repository keeps one current set of evidence:
 - [Test log](../verification/tests.txt): installed-library unittest results.
 - [Acceptance report](../verification/report.json): package version, test count,
   preflight, full media decode, QC findings and evidence checksums.
-- [Benchmark](../verification/benchmark.json): measurements and the environment
-  in which they were recorded; frame timings exclude video encoding.
+- [Benchmark](../verification/benchmark.json): 720p/1080p render-only timings,
+  separate decoded exports and the environment in which they were recorded.
 
 Regenerate with the installed package, without PYTHONPATH=src:
 
 ```shell
 python tools/acceptance.py
-python tools/benchmark.py --output output/benchmark.json
+python tools/benchmark.py --mode matrix --output output/benchmark.json
 # Optional longer classroom/media checks:
 python tools/acceptance.py --extended
 # Optional complete backend/encoder comparisons:
@@ -32,3 +32,7 @@ These local records are not CI attestations or proof of artistic quality. See
 [publishing](publishing.md) for publisher identity and the public CI workflow.
 GPU results apply only to the hardware recorded in the report. Real TTS-provider
 speech, GUI playback and all project-specific presets are not covered.
+The matrix has no matched 1.0.2 baseline for every workload. Current preview,
+GPU-native graph and alpha-codec results are Windows/Intel/FFmpeg checks; they
+are not a cross-platform guarantee. Whisper's English audio smoke test is an
+adapter check, not Vietnamese alignment-quality validation.
