@@ -105,7 +105,8 @@ def render(video, path, *, crf=18, audio=None, progress=None, backend='auto',
         for cue in cues:
             cmd+=['-i',str(cue.path)]
         cmd+=['-filter_complex',';'.join(filters),'-map','0:v:0','-map','[mix]',
-              '-c:a','aac','-b:a','192k','-t',f'{video.seconds:.9f}']
+              '-c:a','aac','-b:a','192k','-t',f'{video.seconds:.9f}',
+              '-shortest']
     cmd+=[*encoder_options(codec,crf,speed),'-pix_fmt','yuv420p',
           '-vf','scale=out_color_matrix=bt709','-colorspace','bt709',
           '-color_primaries','bt709','-color_trc','bt709','-movflags','+faststart']
@@ -159,7 +160,7 @@ def render_alpha(video,path):
         for cue in cues: command+=['-i',str(cue.path)]
         command+=['-filter_complex',';'.join(filters),'-map','0:v:0',
                   '-map','[mix]','-c:a','libopus','-b:a','192k',
-                  '-t',f'{video.seconds:.9f}']
+                  '-t',f'{video.seconds:.9f}','-shortest']
     else: command+=['-map','0:v:0','-an']
     command+=['-c:v','libvpx-vp9',
              '-pix_fmt','yuva420p','-auto-alt-ref','0','-b:v','0',
@@ -223,9 +224,15 @@ def _stream(video,path,cmd,frames,gpu,progress,report,started):
                     if progress:
                         progress(index+1,video.frame_count)
                 encoder.stdin.close()
-                failed=encoder.wait()
+                failed=encoder.wait(timeout=max(60,video.seconds*4))
             except BrokenPipeError:
-                failed=encoder.wait()
+                failed=encoder.wait(timeout=max(60,video.seconds*4))
+            except subprocess.TimeoutExpired as error:
+                encoder.kill()
+                encoder.wait()
+                errors.seek(0)
+                reason=errors.read().decode(errors='replace').strip()
+                raise RuntimeError(f'FFmpeg did not finish after its input closed: {reason}') from error
             except BaseException:
                 encoder.kill()
                 encoder.wait()
