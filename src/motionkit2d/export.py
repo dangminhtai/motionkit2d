@@ -72,7 +72,8 @@ def render(video, path, *, crf=18, audio=None, progress=None, backend='auto',
     gpu=None
     gpu_reason=None
     resize_probe=None
-    native=any(scene.gpu_paint is not None for scene in video.scenes)
+    native=any(scene.gpu_paint is not None or getattr(scene.paint,'gpu_native',False)
+               for scene in video.scenes)
     if backend=='auto' and count>1:
         gpu_reason='Parallel legacy workers resize on CPU to avoid high-resolution IPC and GPU uploads'
     elif backend!='cpu':
@@ -93,7 +94,8 @@ def render(video, path, *, crf=18, audio=None, progress=None, backend='auto',
     details={'backend':'gpu' if gpu else 'cpu','encoder':codec,'speed':speed,
              'workers':count,'gpu':gpu.device.info if gpu else None,
              'gpu_fallback':gpu_reason,'resize_probe_seconds':resize_probe,'encoder_probes':attempts,
-             'native_gpu_scenes':sum(scene.gpu_paint is not None for scene in video.scenes) if gpu else 0}
+             'native_gpu_scenes':sum(scene.gpu_paint is not None or getattr(scene.paint,'gpu_native',False)
+                                      for scene in video.scenes) if gpu else 0}
     if report is not None: report.update(details)
     cmd=[ffmpeg,'-hide_banner','-loglevel','error','-y','-f','rawvideo',
          '-pix_fmt','rgb24','-s',f'{video.width}x{video.height}','-r',str(video.fps),'-i','pipe:0']

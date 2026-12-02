@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 import numpy as np
 from PIL import Image
-from motionkit2d import Scene, Transition, Video, draw, effects, render, verify, gpu_info, register_transition
+from motionkit2d import Scene, Transition, Video, SceneGraph, Node, Character, Transform, draw, effects, render, verify, gpu_info, register_transition
 from motionkit2d.gpu import GPUFrames, GPUUnavailable
 
 
@@ -18,6 +18,18 @@ def fill(color):
 
 
 class GPUTests(unittest.TestCase):
+    def test_scene_graph_rig_uses_one_description_on_both_backends(self):
+        graph=SceneGraph([Node('actor',Character(transform=Transform(40,230,.5)))],gpu_native=True)
+        video=Video([Scene('rig',1,graph)],width=120,height=160,fps=1)
+        from motionkit2d import Frame
+        self.assertTrue(graph.supports_gpu(Frame(0,0,1,1,120,160)))
+        cpu=np.asarray(video.frame(0)).astype(int)
+        gpu=np.asarray(video.frame(0,backend='gpu')).astype(int)
+        self.assertLess(np.mean(np.abs(cpu-gpu)),2)
+        graph.nodes['actor'].opacity=.5
+        self.assertFalse(graph.supports_gpu(Frame(0,0,1,1,120,160)))
+        self.assertEqual(video.frame(0,backend='gpu').size,(120,160))
+
     def test_custom_transition_uses_gpu_source_painters(self):
         register_transition('test.gpu_blend',lambda a,b,p:Image.blend(a,b,p))
         video=Video([Scene('a',1,fill('red'),gpu_paint=fill('blue')),

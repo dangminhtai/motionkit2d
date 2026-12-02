@@ -69,6 +69,11 @@ by export. `save_frame`, `storyboard` and `frame_strip` accept the same backend;
 the CLI `--backend` applies to these modes. GPU readback currently returns RGB,
 so alpha projects require the CPU frame path. A scene without `gpu_paint` still
 uploads its CPU painter to the GPU; it is not native GPU drawing.
+`SceneGraph(..., gpu_native=True)` can render built-in Character/Prop style
+drawables from the same graph on GPU when nodes have full opacity and no clip
+or effect. The capability check happens before painting; unsupported frames
+use CPU raster/upload. Arbitrary Pillow callbacks still use CPU. Complex
+transitions composite frames read from the selected GPU backend.
 
 `python -m motionkit2d project.py --preview` serves a browser preview on
 `127.0.0.1` with play, frame seek and manual reload. The project runs in a

@@ -462,6 +462,10 @@ class GPUFrames:
         if scene.gpu_paint is not None:
             f=Frame(v.starts[slot]+offset,offset,v.lengths[slot],v.fps,v.width,v.height)
             scene.gpu_paint(canvas,f)
+        elif hasattr(scene.paint,'supports_gpu'):
+            f=Frame(v.starts[slot]+offset,offset,v.lengths[slot],v.fps,v.width,v.height)
+            if scene.paint.supports_gpu(f): scene.paint.paint_gpu(canvas,f)
+            else: canvas.sprite(v._paint(slot,offset),0,0,anchor=(0,0))
         else:
             canvas.sprite(v._paint(slot,offset),0,0,anchor=(0,0))
         canvas.flush()

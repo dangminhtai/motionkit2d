@@ -76,9 +76,10 @@ class Node:
 
 
 class SceneGraph:
-    def __init__(self,nodes=(),*,camera=None):
+    def __init__(self,nodes=(),*,camera=None,gpu_native=False):
         self.nodes={}
         self.camera=camera
+        self.gpu_native=gpu_native
         for node in nodes: self.add(node)
         self.validate()
 
@@ -183,6 +184,40 @@ class SceneGraph:
             if not node.screen_space: self._render(node,image,frame,view,children)
         for node in roots:
             if node.screen_space: self._render(node,image,frame,Transform(),children)
+
+    def supports_gpu(self,frame):
+        """Conservative capability check before executing any painter."""
+        if not self.gpu_native: return False
+        self.validate()
+        for node in self.nodes.values():
+            if not sample(node.visible,frame.t): continue
+            content=node.content
+            if (sample(node.opacity,frame.t)!=1 or node.clip or node.effects
+                or (content is not None and not (hasattr(content,'world_transform')
+                                                and hasattr(content,'draw')))):
+                return False
+        return True
+
+    def paint_gpu(self,canvas,frame):
+        if not self.supports_gpu(frame):
+            raise ValueError('This graph requires CPU raster/upload for the selected frame')
+        children={key:[] for key in self.nodes}
+        children[None]=[]
+        for node in self.nodes.values(): children[node.parent].append(node)
+        for siblings in children.values(): siblings.sort(key=lambda node:node.z_index)
+        camera=sample(self.camera,frame.t)
+        view=camera.transform(frame.width,frame.height) if camera else Transform()
+        def visit(node,parent):
+            if not sample(node.visible,frame.t): return
+            tr=compose(parent,sample(node.transform,frame.t))
+            if node.content is not None:
+                node.content.draw(canvas,frame.t,
+                    transform=compose(tr,node.content.world_transform(frame.t)))
+            for child in children[node.id]: visit(child,tr)
+        for node in children[None]:
+            if not node.screen_space: visit(node,view)
+        for node in children[None]:
+            if node.screen_space: visit(node,Transform())
 
 
 @dataclass(frozen=True)
