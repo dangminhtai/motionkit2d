@@ -1,11 +1,12 @@
 """Loopback browser preview with an isolated project rendering worker."""
 from concurrent.futures import ProcessPoolExecutor
 from bisect import bisect_right
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer as _ThreadingHTTPServer
 from io import BytesIO
 import json
 from pathlib import Path
 import runpy
+from socketserver import TCPServer
 import sys
 from threading import BoundedSemaphore
 from time import perf_counter
@@ -20,6 +21,14 @@ _CACHE={}
 _ASSETS=()
 _MODULES={}
 _CACHE_LIMIT=64*1024*1024
+
+
+class ThreadingHTTPServer(_ThreadingHTTPServer):
+    """Bind loopback without a reverse-DNS lookup during server startup."""
+    def server_bind(self):
+        TCPServer.server_bind(self)
+        self.server_name='localhost'
+        self.server_port=self.server_address[1]
 
 
 def _render(project,index,backend,force=False,overlay=False):

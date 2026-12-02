@@ -1,5 +1,5 @@
-Preview: http://127.0.0.1:60503/
-Preview: http://127.0.0.1:60506/
+Preview: http://127.0.0.1:62812/
+Preview: http://127.0.0.1:62816/
 test_auto_fallback_and_explicit_gpu_failure_preserve_destination (test_acceleration.ExportTests.test_auto_fallback_and_explicit_gpu_failure_preserve_destination) ... ok
 test_cpu_import_and_auto_render_without_gpu_extra (test_acceleration.ExportTests.test_cpu_import_and_auto_render_without_gpu_extra) ... ok
 test_parallel_spawn_preserves_frame_order (test_acceleration.ExportTests.test_parallel_spawn_preserves_frame_order) ... ok
@@ -84,6 +84,7 @@ test_bounds_overlay_changes_preview_without_changing_source (test_preview.Previe
 test_busy_preview_returns_429_without_handler_error (test_preview.PreviewTests.test_busy_preview_returns_429_without_handler_error) ... ok
 test_declared_asset_change_invalidates_cached_frame (test_preview.PreviewTests.test_declared_asset_change_invalidates_cached_frame) ... ok
 test_imported_project_module_reloads_after_edit (test_preview.PreviewTests.test_imported_project_module_reloads_after_edit) ... ok
+test_loopback_bind_does_not_wait_for_reverse_dns (test_preview.PreviewTests.test_loopback_bind_does_not_wait_for_reverse_dns) ... ok
 test_loopback_http_preview_serves_metadata_frame_and_ui (test_preview.PreviewTests.test_loopback_http_preview_serves_metadata_frame_and_ui) ... ok
 test_reloads_and_keeps_last_good_frame_during_syntax_error (test_preview.PreviewTests.test_reloads_and_keeps_last_good_frame_during_syntax_error) ... ok
 test_delayed_mixed_audio_waveform (test_rig_timeline_audio.AudioTests.test_delayed_mixed_audio_waveform) ... ok
@@ -100,6 +101,6 @@ test_no_triple_overlap (test_rig_timeline_audio.TimelineLayoutTests.test_no_trip
 test_vietnamese_wrapping_and_bounds (test_rig_timeline_audio.TimelineLayoutTests.test_vietnamese_wrapping_and_bounds) ... ok
 
 ----------------------------------------------------------------------
-Ran 98 tests in 23.133s
+Ran 99 tests in 21.323s
 
 OK

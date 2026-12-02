@@ -1,10 +1,12 @@
 """Preview reload and recovery against a real project file."""
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
+from http.server import BaseHTTPRequestHandler
 import os
 import sys
 import tempfile
 import threading
+import traceback
 import unittest
 import urllib.request
 from unittest.mock import patch
@@ -13,6 +15,19 @@ from motionkit2d.preview import _render, serve_preview, ThreadingHTTPServer
 
 
 class PreviewTests(unittest.TestCase):
+    def await_server(self,ready,thread,failures):
+        if not ready.wait(10):
+            frame=sys._current_frames().get(thread.ident)
+            stack=''.join(traceback.format_stack(frame)) if frame else '<thread exited>'
+            self.fail(f'Preview server failed: {failures}\n{stack}')
+        self.assertEqual(failures,[])
+
+    def test_loopback_bind_does_not_wait_for_reverse_dns(self):
+        with patch('socket.getfqdn',side_effect=AssertionError('reverse DNS')):
+            with ThreadingHTTPServer(('127.0.0.1',0),BaseHTTPRequestHandler) as server:
+                self.assertEqual(server.server_name,'localhost')
+                self.assertGreater(server.server_port,0)
+
     def test_busy_preview_returns_429_without_handler_error(self):
         with tempfile.TemporaryDirectory() as directory:
             project=Path(directory)/'busy_project.py'
@@ -32,8 +47,7 @@ class PreviewTests(unittest.TestCase):
                  patch('motionkit2d.preview.BoundedSemaphore') as semaphore:
                 semaphore.return_value.acquire.return_value=False
                 thread=threading.Thread(target=serve,daemon=True)
-                thread.start();self.assertTrue(ready.wait(10),f'Preview server failed: {failures}')
-                self.assertEqual(failures,[])
+                thread.start();self.await_server(ready,thread,failures)
                 server=holder['server']
                 try:
                     with self.assertRaises(urllib.error.HTTPError) as error:
@@ -61,8 +75,7 @@ class PreviewTests(unittest.TestCase):
                  patch('motionkit2d.preview.ThreadingHTTPServer',side_effect=capture):
                 thread=threading.Thread(target=serve,daemon=True)
                 thread.start()
-                self.assertTrue(ready.wait(10),f'Preview server failed: {failures}')
-                self.assertEqual(failures,[])
+                self.await_server(ready,thread,failures)
                 server=holder['server']
                 try:
                     base=f'http://127.0.0.1:{server.server_port}'

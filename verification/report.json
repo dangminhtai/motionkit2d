@@ -18,12 +18,12 @@
     "test_integration.py": "af56a35125d28cf777fa0153468f97288a812abd9fb96ab4361c3482f0409281",
     "test_interactions.py": "01b193ae981417993190f23ad514f6b36c382aae09f2e75b7a5a88e22fcefd04",
     "test_motionkit.py": "e8783023633303202adb3c19a0ea2dfcc218273520c89de2059577ea40d9119b",
-    "test_preview.py": "bbdceccab7390554ce5405b0e6eefc7cccf13f547e5d9d4a879b8196ced5e8cf",
+    "test_preview.py": "607fc252c787ee1a9ebd6caa23144fa115e34f8517adb05463840e24f45938af",
     "test_rig_timeline_audio.py": "a65dd4bb88b502873729b07e0d72d3d97bf19396489314eb81af2c0315653692"
   },
   "tests": {
     "status": "PASS",
-    "count": 98,
+    "count": 99,
     "skips_reported": 0
   },
   "preflight": {
@@ -244,9 +244,9 @@
     "whisper_base": "TRANSCRIPT_MISMATCH_REJECTED"
   },
   "evidence_sha256": {
-    "tests.txt": "0ca99e93101b22f95e65851b30a017a5cc83a68927806c0ba2acf3b31e8c1a4e",
+    "tests.txt": "d341f88e450f4e45a62e765fce4279655d8392bb8591ad09dfac07e5d7a67829",
     "baseline.txt": "2104c5b9847b263107727d84df9836dd74e5b3fde3b467268b673c23194f2790",
-    "benchmark.json": "39834aa7a47de06635a29fca4461fbc2493cfd31914d25356193dec782c7cf6f",
+    "benchmark.json": "e9743de1211a4d31c9c1bbfb1b8580677264c7fd6367af8e1e3018f25c7dde00",
     "speech_vi.json": "845442aa0fd41c5403958a62da62de87710e8696d71d40e9cf89ff3bace6e406",
     "speech_vi.mp3": "9d0ad1e8813adf44faee4098438f24bf899838f39aa8552b4ba1aca90f8689d9"
   }
