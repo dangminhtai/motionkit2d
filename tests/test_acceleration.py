@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 import numpy as np
 from PIL import Image
-from motionkit2d import Scene, Transition, Video, draw, effects, render, verify, gpu_info
+from motionkit2d import Scene, Transition, Video, draw, effects, render, verify, gpu_info, register_transition
 from motionkit2d.gpu import GPUFrames, GPUUnavailable
 
 
@@ -18,6 +18,14 @@ def fill(color):
 
 
 class GPUTests(unittest.TestCase):
+    def test_custom_transition_uses_gpu_source_painters(self):
+        register_transition('test.gpu_blend',lambda a,b,p:Image.blend(a,b,p))
+        video=Video([Scene('a',1,fill('red'),gpu_paint=fill('blue')),
+                     Scene('b',1,fill('green'),Transition('test.gpu_blend',.3),
+                           gpu_paint=fill('yellow'))],width=40,height=40,fps=10)
+        self.assertEqual(video.frame(10,backend='gpu').getpixel((20,20)),(0,0,255))
+        self.assertEqual(video.frame(12,backend='gpu').getpixel((20,20)),(255,255,0))
+
     def test_public_frame_backend_matches_gpu_renderer(self):
         video=Video([Scene('frame',.2,fill('#235A8C'))],width=64,height=48)
         self.assertEqual(video.frame(0,backend='gpu').tobytes(),self.gpu_frame(video,0).tobytes())

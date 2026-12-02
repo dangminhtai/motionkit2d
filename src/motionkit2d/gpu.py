@@ -482,8 +482,14 @@ class GPUFrames:
         offset=index-v.starts[slot]
         transition=v.scenes[slot].transition
         if transition and offset<v.transitions[slot] and (transition.kind not in {'crossfade','dip','slide'} or transition.ease in {'back','bounce','elastic','spring'}):
-            # New/custom transitions share the CPU compositor, then upload.
-            return self.from_image(v._frame_image(index))
+            # Read both source frames from the selected backend, then composite.
+            self._paint(slot,offset,self.current)
+            current=Image.frombytes('RGB',(v.width,v.height),self._read(self.current))
+            previous_offset=(v.lengths[slot-1]-v.transitions[slot]+offset
+                             if transition.mode=='overlap' else v.lengths[slot-1]-1)
+            self._paint(slot-1,previous_offset,self.previous)
+            previous=Image.frombytes('RGB',(v.width,v.height),self._read(self.previous))
+            return transition.combine(previous,current,offset/(v.transitions[slot]-1)).tobytes()
         self._paint(slot,offset,self.current)
         overlap=v.transitions[slot]
         if offset>=overlap: return self._read(self.current)
