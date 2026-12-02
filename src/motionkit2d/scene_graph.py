@@ -1,6 +1,6 @@
 """Optional scene graph painter; local transforms and opacity inherit per group."""
 from dataclasses import dataclass, field
-from math import isfinite
+from math import ceil, floor, isfinite
 
 from PIL import Image
 
@@ -23,13 +23,26 @@ def inverse_point(transform,point):
     return ((d*dx-c*dy)/det,(-b*dx+a*dy)/det)
 
 
-def transformed(image,transform):
+def transformed(image,transform,target_size=None):
     origin=inverse_point(transform,(0,0))
     x=inverse_point(transform,(1,0)); y=inverse_point(transform,(0,1))
     matrix=(x[0]-origin[0],y[0]-origin[0],origin[0]*draw.S,
             x[1]-origin[1],y[1]-origin[1],origin[1]*draw.S)
-    return image.convert('RGBa').transform(image.size,Image.Transform.AFFINE,matrix,
+    return image.convert('RGBa').transform(target_size or image.size,Image.Transform.AFFINE,matrix,
         resample=Image.Resampling.BICUBIC).convert('RGBA')
+
+
+def local_view(transform, size):
+    """Visible viewport in a painter's local design coordinates."""
+    corners=(inverse_point(transform,(x,y)) for x in (0,size[0]/draw.S)
+             for y in (0,size[1]/draw.S))
+    points=tuple(corners)
+    left=floor(min(x for x,y in points)); top=floor(min(y for x,y in points))
+    right=ceil(max(x for x,y in points)); bottom=ceil(max(y for x,y in points))
+    dimensions=(max(1,(right-left)*draw.S),max(1,(bottom-top)*draw.S))
+    if dimensions[0]*dimensions[1]>64_000_000:
+        raise ValueError('Visible local painter area exceeds 64 million pixels')
+    return (left,top),dimensions
 
 
 @dataclass
@@ -81,8 +94,13 @@ class SceneGraph:
 
     def world_transform(self,id,t):
         self.validate()
-        node=self.nodes[id]; tr=sample(node.transform,t)
-        return compose(self.world_transform(node.parent,t),tr) if node.parent else tr
+        chain=[]; node=self.nodes[id]
+        while node is not None:
+            chain.append(node)
+            node=self.nodes[node.parent] if node.parent else None
+        tr=Transform()
+        for node in reversed(chain): tr=compose(tr,sample(node.transform,t))
+        return tr
 
     def world_bounds(self,id,t):
         node=self.nodes[id]
@@ -99,22 +117,26 @@ class SceneGraph:
     def _children(self,parent):
         return sorted((n for n in self.nodes.values() if n.parent==parent),key=lambda n:n.z_index)
 
-    def _render(self,node,image,frame,parent_transform=Transform()):
+    def _render(self,node,image,frame,parent_transform,children):
         if not sample(node.visible,frame.t): return
         opacity=sample(node.opacity,frame.t)
         if not isfinite(opacity) or not 0<=opacity<=1: raise ValueError('Node opacity must be in [0,1]')
         if opacity==0: return
-        art=Image.new('RGBA',image.size)
         tr=compose(parent_transform,sample(node.transform,frame.t))
+        direct=(opacity==1 and not children[node.id] and not node.clip and not node.effects
+                and node.content is not None and not hasattr(node.content,'world_transform'))
+        art=image if direct else Image.new('RGBA',image.size)
         if node.content is not None:
             if hasattr(node.content,'world_transform'):
                 node.content.draw(art,frame.t,transform=compose(tr,node.content.world_transform(frame.t)))
             else:
-                local=Image.new('RGBA',image.size)
+                origin,dimensions=local_view(tr,image.size)
+                local=Image.new('RGBA',dimensions)
+                local._motionkit_origin=origin
                 if hasattr(node.content,'draw'): node.content.draw(local,frame.t)
                 else: node.content(local,frame)
-                draw.paste(art,transformed(local,tr))
-        for child in self._children(node.id): self._render(child,art,frame,tr)
+                draw.paste(art,transformed(local,compose(tr,Transform(*origin)),image.size))
+        for child in children[node.id]: self._render(child,art,frame,tr,children)
         if node.clip:
             b=node.clip
             mask=Image.new('L',art.size)
@@ -124,17 +146,21 @@ class SceneGraph:
         if node.effects:
             from .visual_effects import chain
             art=chain(*node.effects)(art,frame.t)
-        draw.paste(image,art,amount=opacity)
+        if not direct: draw.paste(image,art,amount=opacity)
 
     def __call__(self,image,frame):
         self.validate()
-        roots=self._children(None)
+        children={key:[] for key in self.nodes}
+        children[None]=[]
+        for node in self.nodes.values(): children[node.parent].append(node)
+        for siblings in children.values(): siblings.sort(key=lambda node:node.z_index)
+        roots=children[None]
         camera=sample(self.camera,frame.t)
         view=camera.transform(frame.width,frame.height) if camera is not None else Transform()
         for node in roots:
-            if not node.screen_space: self._render(node,image,frame,view)
+            if not node.screen_space: self._render(node,image,frame,view,children)
         for node in roots:
-            if node.screen_space: self._render(node,image,frame)
+            if node.screen_space: self._render(node,image,frame,Transform(),children)
 
 
 @dataclass(frozen=True)

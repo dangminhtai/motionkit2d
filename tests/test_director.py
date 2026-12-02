@@ -82,6 +82,55 @@ class CharacterTests(unittest.TestCase):
 
 
 class SceneGraphTests(unittest.TestCase):
+    def test_local_helper_painter_survives_translation_and_camera(self):
+        def paint(image, frame):
+            draw.rect(draw.draw(image), 150, 40, 20, 20, 0, '#FFFFFF')
+
+        graph=SceneGraph([Node('box',paint,transform=Transform(-100,0))])
+        video=Video([Scene('clipping',1,graph)],width=100,height=100,fps=1,background='#000000')
+        self.assertEqual(video.frame(0).getpixel((60,50)),(255,255,255))
+        graph.camera=Camera2D(45,50)
+        self.assertEqual(video.frame(0).getpixel((65,50)),(255,255,255))
+
+    def test_node_mutation_changes_same_frame(self):
+        def paint(image, frame):
+            draw.rect(draw.draw(image),0,0,10,10,0,'#FFFFFF')
+
+        node=Node('box',paint,transform=Transform(10,10))
+        graph=SceneGraph([node])
+        video=Video([Scene('mutation',1,graph)],width=64,height=64,fps=1,background='#000000')
+        original=video.frame(0)
+        node.transform=Transform(30,10)
+        changed=video.frame(0)
+        self.assertEqual(original.getpixel((15,15)),(255,255,255))
+        self.assertEqual(changed.getpixel((35,15)),(255,255,255))
+        self.assertEqual(changed.getpixel((15,15)),(0,0,0))
+
+    def test_local_helper_painter_negative_coordinates_and_parent(self):
+        def paint(image, frame):
+            draw.rect(draw.draw(image),-20,10,12,12,0,'#FFFFFF')
+
+        graph=SceneGraph([Node('parent',transform=Transform(40,10)),
+                          Node('box',paint,parent='parent',transform=Transform(0,10))])
+        video=Video([Scene('negative',1,graph)],width=64,height=64,fps=1,background='#000000')
+        self.assertEqual(video.frame(0).getpixel((25,35)),(255,255,255))
+        graph.nodes['parent'].transform=Transform(50,10)
+        self.assertEqual(video.frame(0).getpixel((35,35)),(255,255,255))
+
+    def test_local_helper_painter_flip_scale_and_rotation(self):
+        def paint(image, frame):
+            draw.rect(draw.draw(image),150,40,20,20,0,'#FFFFFF')
+
+        cases=((Transform(210,0,1,0,True),(50,50)),
+               (Transform(-260,-50,2),(60,50)),
+               (Transform(10,210,1,90),(60,50)))
+        for transform,point in cases:
+            with self.subTest(transform=transform):
+                graph=SceneGraph([Node('box',paint,transform=transform)])
+                image=Video([Scene('transform',1,graph)],width=100,height=100,fps=1,
+                            background='#000000').frame(0)
+                self.assertEqual(image.getpixel(point),(255,255,255))
+
     def test_transform_composition_inverse_with_reflection(self):
         for flip in (False,True):
             parent=Transform(30,90,1.7,30,flip); child=Transform(-20,10,.7,-20,True)

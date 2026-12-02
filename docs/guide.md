@@ -7,8 +7,12 @@
 - Tất cả motion/particle/physics sampling là hàm của t; đọc frame ngược/ngẫu nhiên
   không được làm đổi kết quả. Physics bounce replay bước cố định từ trạng thái đầu.
 - Scene callbacks vẫn là escape hatch. SceneGraph là optional, không yêu cầu chuyển
-  project cũ. Painter/text local raster bị cắt tại viewport trước transform;
-  Character/Prop/Attachment được vẽ trực tiếp bằng transform cuối.
+  project cũ. Trong SceneGraph, painter dùng các helper `draw.rect`, `draw.line`,
+  `draw.oval`, `draw.polygon`, `draw.text` và `draw.paste` nhận tọa độ local; vùng
+  raster bao phủ phần viewport nhìn thấy sau transform. Character/Prop/Attachment
+  được vẽ trực tiếp bằng transform cuối. Callback thao tác Pillow trực tiếp
+  (`ImageDraw`, đọc pixel, filter hoặc phụ thuộc `image.size`) chưa có hợp đồng
+  tọa độ local mới; chuyển sang helper hoặc drawable có bounds khi cần tránh clipping.
 - Manifest runtime giữ schema_version **1** (integer); engine v1 không đổi schema lên 1.0.
   API JSON version độc lập package version. Unknown field/cycle/NaN bị reject.
 - Trong series 1.x giữ tên và positional arguments hiện hữu. Thay đổi breaking cần

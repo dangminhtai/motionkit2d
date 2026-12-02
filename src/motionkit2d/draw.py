@@ -49,23 +49,31 @@ def rgba(c, a):
 def px(points):
     return [(round(x*S), round(y*S)) for x,y in points]
 
+def _origin(target):
+    return getattr(target, '_motionkit_origin', (0, 0))
+
+def _shift(points, target):
+    ox, oy = _origin(target)
+    return [(x-ox, y-oy) for x, y in points]
+
 def box(x,y,rx,ry):
     return tuple(round(v*S) for v in (x-rx,y-ry,x+rx,y+ry))
 
 def polygon(d, points, c):
     if getattr(d,'_motionkit_gpu',False):
         return d.polygon(points,c)
-    d.polygon(px(points), fill=c)
+    d.polygon(px(_shift(points,d)), fill=c)
 
 def oval(d,x,y,rx,ry,c,outline=None,width=1):
     if getattr(d,'_motionkit_gpu',False):
         return d.oval(x,y,rx,ry,c,outline,width)
-    d.ellipse(box(x,y,rx,ry),fill=c,outline=outline,width=max(1,round(width*S)))
+    ox,oy=_origin(d)
+    d.ellipse(box(x-ox,y-oy,rx,ry),fill=c,outline=outline,width=max(1,round(width*S)))
 
 def line(d, points, c, width=1, round_ends=False):
     if getattr(d,'_motionkit_gpu',False):
         return d.line(points,c,width,round_ends)
-    d.line(px(points),fill=c,width=max(1,round(width*S)),joint='curve')
+    d.line(px(_shift(points,d)),fill=c,width=max(1,round(width*S)),joint='curve')
     if round_ends:
         for x,y in (points[0],points[-1]):
             oval(d,x,y,width/2,width/2,c)
@@ -73,13 +81,16 @@ def line(d, points, c, width=1, round_ends=False):
 def rect(d,x,y,w,h,r,c,outline=None,width=1):
     if getattr(d,'_motionkit_gpu',False):
         return d.rect(x,y,w,h,r,c,outline,width)
-    d.rounded_rectangle(box(x+w/2,y+h/2,w/2,h/2),radius=round(r*S),fill=c,
+    ox,oy=_origin(d)
+    d.rounded_rectangle(box(x-ox+w/2,y-oy+h/2,w/2,h/2),radius=round(r*S),fill=c,
                         outline=outline,width=max(1,round(width*S)))
 
 def draw(im):
     if getattr(im,'_motionkit_gpu',False):
         return im
-    return ImageDraw.Draw(im, 'RGBA') if im.mode == 'RGB' else ImageDraw.Draw(im)
+    painter=ImageDraw.Draw(im, 'RGBA') if im.mode == 'RGB' else ImageDraw.Draw(im)
+    painter._motionkit_origin=_origin(im)
+    return painter
 
 def alpha(im, amount):
     return im.point(lambda x: round(x*clamp(amount)))
@@ -87,6 +98,8 @@ def alpha(im, amount):
 def paste(im, layer, xy=(0,0), amount=1):
     if getattr(im,'_motionkit_gpu',False):
         return im.paste(layer,xy,amount)
+    ox,oy=_origin(im)
+    xy=(xy[0]-round(ox*S),xy[1]-round(oy*S))
     if layer.mode != 'RGBA':
         layer = layer.convert('RGBA')
     mask = layer.getchannel('A')
