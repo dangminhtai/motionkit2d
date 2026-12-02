@@ -10,6 +10,7 @@ permissions:
 jobs:
   portable:
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
@@ -39,7 +40,7 @@ jobs:
           ffmpeg -version
           ffprobe -version
           python tools/check_repository.py
-          python -m unittest discover -s tests -q
+          python -m unittest discover -s tests -v
   build:
     runs-on: ubuntu-latest
     steps:
