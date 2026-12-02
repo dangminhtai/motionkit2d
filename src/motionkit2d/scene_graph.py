@@ -99,13 +99,18 @@ class SceneGraph:
             if node.parent is not None and (not isinstance(node.parent,str) or not node.parent):
                 raise ValueError('Parent must be a nonempty node id')
             if not isfinite(node.z_index): raise ValueError('z_index must be finite')
-            seen={node.id}; parent=node.parent
-            while parent is not None:
-                if parent not in self.nodes: raise ValueError(f'Missing parent: {parent}')
-                if parent in seen: raise ValueError('Scene graph cycle')
-                seen.add(parent); parent=self.nodes[parent].parent
+            if node.parent is not None and node.parent not in self.nodes:
+                raise ValueError(f'Missing parent: {node.parent}')
             if node.screen_space and node.parent is not None:
                 raise ValueError('screen_space is set on roots; children inherit it')
+        state={}
+        for node in self.nodes.values():
+            path=[]; current=node.id
+            while current is not None and state.get(current)!=2:
+                if state.get(current)==1: raise ValueError('Scene graph cycle')
+                state[current]=1;path.append(current)
+                current=self.nodes[current].parent
+            for item in path: state[item]=2
 
     def world_transform(self,id,t):
         self.validate()
@@ -138,8 +143,9 @@ class SceneGraph:
         if not isfinite(opacity) or not 0<=opacity<=1: raise ValueError('Node opacity must be in [0,1]')
         if opacity==0: return
         tr=compose(parent_transform,sample(node.transform,frame.t))
-        direct=(opacity==1 and not children[node.id] and not node.clip and not node.effects
-                and node.content is not None and not hasattr(node.content,'world_transform'))
+        direct=(opacity==1 and not node.clip and not node.effects
+                and (node.content is None or
+                     (not children[node.id] and not hasattr(node.content,'world_transform'))))
         art=image if direct else Image.new('RGBA',image.size)
         if node.content is not None:
             if hasattr(node.content,'world_transform'):

@@ -82,6 +82,17 @@ class CharacterTests(unittest.TestCase):
 
 
 class SceneGraphTests(unittest.TestCase):
+    def test_deep_group_chain_renders_without_full_surface_per_group(self):
+        nodes=[Node('0',transform=Transform(1,0))]
+        nodes.extend(Node(str(i),parent=str(i-1),transform=Transform(1,0))
+                     for i in range(1,500))
+        def paint(image,frame):
+            draw.rect(draw.draw(image),0,10,4,4,0,'#FFFFFF')
+        nodes.append(Node('leaf',paint,parent='499',bounds=Rect(0,10,4,4)))
+        video=Video([Scene('deep',1,SceneGraph(nodes))],width=600,height=40,fps=1,
+                    background='#000000')
+        self.assertGreater(video.frame(0).getpixel((502,12))[0],230)
+
     def test_group_opacity_applies_once_with_transparent_output(self):
         def color(value,x):
             return lambda image,frame:draw.rect(draw.draw(image),x,0,16,16,0,value)
