@@ -82,6 +82,76 @@ class CharacterTests(unittest.TestCase):
 
 
 class SceneGraphTests(unittest.TestCase):
+    def test_bounded_opacity_group_matches_full_surface_with_clip(self):
+        from unittest.mock import patch
+        def painter(color,x):
+            return lambda image,frame:draw.rect(draw.draw(image),x,0,20,20,0,color)
+        def video(bounded):
+            return Video([Scene('group',1,SceneGraph([
+                Node('group',transform=Transform(50,20),opacity=.5),
+                Node('red',painter('#FF0000',0),parent='group',
+                     bounds=Rect(0,0,20,20) if bounded else None),
+                Node('blue',painter('#0000FF',10),parent='group',
+                     bounds=Rect(10,0,20,20) if bounded else None,
+                     clip=Rect(10,0,14,20))
+            ]))],width=100,height=100,fps=1,background=(0,0,0,0),alpha=True)
+        expected=video(False).frame(0)
+        with patch('motionkit2d.scene_graph.Image.new',wraps=Image.new) as created:
+            actual=video(True).frame(0)
+        self.assertEqual(actual.tobytes(),expected.tobytes())
+        surfaces=[call.args[1] for call in created.call_args_list
+                  if call.args and call.args[0]=='RGBA']
+        self.assertTrue(surfaces)
+        self.assertEqual(sum(size==(200,200) for size in surfaces),1,surfaces)
+
+    def test_effect_padding_is_not_cut_by_group_bounds(self):
+        from motionkit2d.visual_effects import blur
+        def paint(image,frame):
+            draw.rect(draw.draw(image),40,40,10,10,0,'#FFFFFF')
+        graph=SceneGraph([Node('group',opacity=.5),
+                          Node('blurred',paint,parent='group',bounds=Rect(40,40,10,10),
+                               effects=(lambda image,t:blur(image,t,radius=3),))])
+        image=Video([Scene('blur',1,graph)],width=100,height=100,fps=1,
+                    background=(0,0,0,0),alpha=True).frame(0)
+        self.assertGreater(image.getpixel((38,45))[3],0)
+
+    def test_parent_order_visibility_and_topology_mutate_at_same_frame(self):
+        def color(value):
+            return lambda image,frame:draw.rect(draw.draw(image),0,0,10,10,0,value)
+        red=Node('red',color('#FF0000'),parent='left')
+        blue=Node('blue',color('#0000FF'),parent='left',z_index=1)
+        graph=SceneGraph([Node('left',transform=Transform(10,10)),
+                          Node('right',transform=Transform(30,10)),red,blue])
+        video=Video([Scene('mutable',1,graph)],width=50,height=30,fps=1,
+                    background='#000000')
+        self.assertEqual(video.frame(0).getpixel((15,15)),(0,0,255))
+        blue.parent='right'
+        self.assertEqual(video.frame(0).getpixel((15,15)),(255,0,0))
+        self.assertEqual(video.frame(0).getpixel((35,15)),(0,0,255))
+        blue.parent='left';blue.z_index=-1
+        self.assertEqual(video.frame(0).getpixel((15,15)),(255,0,0))
+        red.visible=False
+        self.assertEqual(video.frame(0).getpixel((15,15)),(0,0,255))
+        blue.parent='missing'
+        with self.assertRaisesRegex(ValueError,'Missing parent'): video.frame(0)
+
+    def test_shared_graph_respects_each_video_viewport_and_camera(self):
+        def paint(image,frame):
+            draw.rect(draw.draw(image),20,20,10,10,0,'#FF0000')
+        graph=SceneGraph([Node('group',opacity=.5),
+                          Node('box',paint,parent='group',bounds=Rect(20,20,10,10))],
+                         camera=Camera2D(40,40))
+        small=Video([Scene('small',1,graph)],width=80,height=80,fps=1,
+                    background=(0,0,0,0),alpha=True)
+        large=Video([Scene('large',1,graph)],width=120,height=80,fps=1,
+                    background=(0,0,0,0),alpha=True)
+        self.assertEqual(small.frame(0).getpixel((25,25))[3],128)
+        self.assertEqual(large.frame(0).getpixel((45,25))[3],128)
+        self.assertEqual(large.frame(0).getpixel((25,25))[3],0)
+        graph.camera=Camera2D(50,40)
+        self.assertEqual(small.frame(0).getpixel((15,25))[3],128)
+        self.assertEqual(large.frame(0).getpixel((35,25))[3],128)
+
     def test_explicit_legacy_pillow_callback_keeps_viewport_image_contract(self):
         from PIL import ImageDraw
         observed=[]

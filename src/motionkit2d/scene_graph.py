@@ -137,18 +137,51 @@ class SceneGraph:
         xs,ys=zip(*points)
         return Rect(min(xs),min(ys),max(xs)-min(xs),max(ys)-min(ys))
 
-    def _children(self,parent):
-        return sorted((n for n in self.nodes.values() if n.parent==parent),key=lambda n:n.z_index)
+    def _subtree_region(self,node,frame,transform,children,size):
+        """Conservative visible region; unknown painter/effect bounds use full frame."""
+        if not sample(node.visible,frame.t) or sample(node.opacity,frame.t)==0:
+            return ()
+        if node.effects: return None
+        region=()
+        if node.content is not None:
+            bounds=node.bounds
+            content_transform=transform
+            if bounds is None:
+                bounds=getattr(node.content,'bounds',None)
+                if bounds is None: return None
+                bounds=sample(bounds,frame.t)
+                if hasattr(node.content,'world_transform'):
+                    content_transform=compose(transform,node.content.world_transform(frame.t))
+            region=screen_region(content_transform,bounds,size) or ()
+        for child in children[node.id]:
+            child_transform=compose(transform,sample(child.transform,frame.t))
+            part=self._subtree_region(child,frame,child_transform,children,size)
+            if part is None: return None
+            if part:
+                region=(min(region[0],part[0]),min(region[1],part[1]),
+                        max(region[2],part[2]),max(region[3],part[3])) if region else part
+        return region
 
-    def _render(self,node,image,frame,parent_transform,children):
+    def _render(self,node,image,frame,parent_transform,children,*,crop=True):
         if not sample(node.visible,frame.t): return
         opacity=sample(node.opacity,frame.t)
         if not isfinite(opacity) or not 0<=opacity<=1: raise ValueError('Node opacity must be in [0,1]')
         if opacity==0: return
+        if node.content is None and not children[node.id]: return
         tr=compose(parent_transform,sample(node.transform,frame.t))
         direct=(opacity==1 and not node.clip and not node.effects
                 and (node.content is None or
                      (not children[node.id] and not hasattr(node.content,'world_transform'))))
+        if crop and not direct and node.content is None and children[node.id] and not node.effects:
+            region=self._subtree_region(node,frame,tr,children,image.size)
+            if region==(): return
+            if region is not None:
+                left,top,right,bottom=region
+                piece=Image.new('RGBA',(right-left,bottom-top))
+                shifted=compose(Transform(-left/draw.S,-top/draw.S),parent_transform)
+                self._render(node,piece,frame,shifted,children,crop=False)
+                draw.paste(image,piece,(left,top))
+                return
         art=image if direct else Image.new('RGBA',image.size)
         if node.content is not None:
             if hasattr(node.content,'world_transform'):
@@ -170,7 +203,7 @@ class SceneGraph:
                     draw.paste(art,warped,(left,top))
                 else:
                     draw.paste(art,transformed(local,compose(tr,Transform(*origin)),image.size))
-        for child in children[node.id]: self._render(child,art,frame,tr,children)
+        for child in children[node.id]: self._render(child,art,frame,tr,children,crop=crop)
         if node.clip:
             b=node.clip
             mask=Image.new('L',art.size)
