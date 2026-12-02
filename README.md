@@ -67,7 +67,7 @@ python -m motionkit2d demo.py --verify --output demo.mp4
   Arbitrary Pillow callbacks, clips and effects still raster on CPU before upload.
 - Whisper word timestamps require an optional local model and are predictions,
   not guaranteed forced alignment. Beat/BPM detection is an onset heuristic.
-- WebM VP9 alpha needs FFmpeg with libvpx and currently has no audio mixing.
+- WebM VP9 alpha needs FFmpeg with libvpx; audio uses Opus.
 - QC may flag intentional cuts/black frames. PASS covers implemented technical
   checks and does not certify artistic quality or flash safety.
 

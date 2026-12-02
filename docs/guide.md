@@ -61,8 +61,8 @@ background=(0, 0, 0, 0))`. `save_png_sequence(video, directory)` retains RGBA
 and accepts odd dimensions. `render_alpha(video, path.webm)` encodes VP9 alpha;
 `verify_alpha(video, path.webm)` decodes with `libvpx-vp9` and compares every
 alpha frame with the source. VP9/yuva420p requires even dimensions. MP4/H.264
-rejects an alpha video rather than discarding transparency. WebM alpha audio
-mixing is not yet implemented.
+rejects an alpha video rather than discarding transparency. WebM alpha mixes
+`AudioCue` tracks into Opus and verifies the audio decode.
 
 CLI: `--png-sequence` writes a new directory; `--alpha-webm` writes VP9 WebM.
 

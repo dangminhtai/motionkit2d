@@ -145,13 +145,23 @@ def render_alpha(video,path):
         raise ValueError('VP9 alpha requires Video(alpha=True) and a .webm path')
     if video.width%2 or video.height%2:
         raise ValueError('VP9/yuva420p requires even dimensions')
-    if video.audio:
-        raise ValueError('VP9 alpha audio mixing is not implemented')
     path.parent.mkdir(parents=True,exist_ok=True)
     ffmpeg=_binary('ffmpeg')
     command=[ffmpeg,'-hide_banner','-loglevel','error','-y','-f','rawvideo',
              '-pix_fmt','rgba','-s',f'{video.width}x{video.height}',
-             '-r',str(video.fps),'-i','pipe:0','-an','-c:v','libvpx-vp9',
+             '-r',str(video.fps),'-i','pipe:0']
+    cues=list(video.audio)
+    if any(Path(cue.path).resolve()==path.resolve() for cue in cues):
+        raise ValueError('Audio source and video output must be different files')
+    if cues:
+        from .audio import audio_filters
+        filters=audio_filters(cues,video.seconds)
+        for cue in cues: command+=['-i',str(cue.path)]
+        command+=['-filter_complex',';'.join(filters),'-map','0:v:0',
+                  '-map','[mix]','-c:a','libopus','-b:a','192k',
+                  '-t',f'{video.seconds:.9f}']
+    else: command+=['-map','0:v:0','-an']
+    command+=['-c:v','libvpx-vp9',
              '-pix_fmt','yuva420p','-auto-alt-ref','0','-b:v','0',
              '-crf','18','-f','webm']
     return _stream(video,path,command,
@@ -166,7 +176,10 @@ def verify_alpha(video,path,*,tolerance=8):
     info=json.loads(subprocess.check_output([_binary('ffprobe'),'-v','error',
         '-count_frames','-show_streams','-of','json',str(path)]))
     tracks=info['streams']
-    if len(tracks)!=1 or tracks[0].get('codec_name')!='vp9' or tracks[0].get('nb_read_frames')!=str(video.frame_count):
+    videos=[item for item in tracks if item.get('codec_type')=='video']
+    sounds=[item for item in tracks if item.get('codec_type')=='audio']
+    if (len(videos)!=1 or len(sounds)!=int(bool(video.audio)) or len(tracks)!=1+len(sounds)
+        or videos[0].get('codec_name')!='vp9' or videos[0].get('nb_read_frames')!=str(video.frame_count)):
         raise ValueError('Unexpected VP9 stream or frame count')
     command=[_binary('ffmpeg'),'-v','error','-xerror','-c:v','libvpx-vp9',
              '-i',str(path),'-f','rawvideo','-pix_fmt','rgba','pipe:1']
@@ -182,7 +195,11 @@ def verify_alpha(video,path,*,tolerance=8):
                 decoder.kill(); raise ValueError(f'VP9 alpha differs at frame {index}')
         if decoder.stdout.read(1) or decoder.wait()!=0:
             raise ValueError('Unexpected VP9 decode output')
-    return {'codec':'vp9','frames':video.frame_count,'alpha_decode':'ok','tolerance':tolerance}
+    if sounds:
+        subprocess.run([_binary('ffmpeg'),'-v','error','-xerror','-i',str(path),
+                        '-map','0:a:0','-f','null','-'],check=True)
+    return {'codec':'vp9','frames':video.frame_count,'alpha_decode':'ok',
+            'audio_streams':len(sounds),'tolerance':tolerance}
 
 
 def _stream(video,path,cmd,frames,gpu,progress,report,started):

@@ -294,6 +294,15 @@ class AnimationTests(unittest.TestCase):
             if shutil.which('ffmpeg') and shutil.which('ffprobe'):
                 encoded=render_alpha(video,Path(directory)/'alpha.webm')
                 self.assertEqual(verify_alpha(video,encoded)['alpha_decode'],'ok')
+                sound=Path(directory)/'tone.wav'
+                with wave.open(str(sound),'wb') as audio:
+                    audio.setnchannels(1); audio.setsampwidth(2); audio.setframerate(48000)
+                    samples=(np.sin(np.arange(48000)*2*np.pi*440/48000)*8000).astype('<i2')
+                    audio.writeframes(samples.tobytes())
+                with_audio=Video(video.scenes,width=32,height=32,fps=1,
+                                 background=(0,0,0,0),alpha=True,audio=(AudioCue(sound),))
+                encoded=render_alpha(with_audio,Path(directory)/'alpha-audio.webm')
+                self.assertEqual(verify_alpha(with_audio,encoded)['audio_streams'],1)
         with self.assertRaises(ValueError):
             render(video,Path('output/never-write.mp4'))
 
