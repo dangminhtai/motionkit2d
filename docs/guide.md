@@ -59,6 +59,12 @@ mixing is not yet implemented.
 
 CLI: `--png-sequence` writes a new directory; `--alpha-webm` writes VP9 WebM.
 
+`Video.frame(index, backend='gpu')` returns the same GPU renderer output used
+by export. `save_frame`, `storyboard` and `frame_strip` accept the same backend;
+the CLI `--backend` applies to these modes. GPU readback currently returns RGB,
+so alpha projects require the CPU frame path. A scene without `gpu_paint` still
+uploads its CPU painter to the GPU; it is not native GPU drawing.
+
 ## Spatial / choreography
 
 ```python

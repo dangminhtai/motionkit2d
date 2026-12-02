@@ -224,14 +224,14 @@ def _stream(video,path,cmd,frames,gpu,progress,report,started):
     return path
 
 
-def save_frame(video,index,path):
+def save_frame(video,index,path,*,backend='cpu'):
     path=Path(path)
     path.parent.mkdir(parents=True,exist_ok=True)
-    video.frame(index).save(path,format='PNG')
+    video.frame(index,backend=backend).save(path,format='PNG')
     return path
 
 
-def frame_strip(video,indices,path,*,columns=5,tile_width=240):
+def frame_strip(video,indices,path,*,columns=5,tile_width=240,backend='cpu'):
     """Captioned arbitrary frames, including consecutive release frames."""
     indices=tuple(indices)
     if not indices or columns<1 or tile_width<40:
@@ -242,7 +242,7 @@ def frame_strip(video,indices,path,*,columns=5,tile_width=240):
     painter=ImageDraw.Draw(board)
     for i,index in enumerate(indices):
         x,y=(i%columns)*tile_width,(i//columns)*(h+28)
-        board.paste(video.frame(index).resize((tile_width,h)),(x,y))
+        board.paste(video.frame(index,backend=backend).resize((tile_width,h)),(x,y))
         painter.text((x+6,y+h+4),f'f{index} | {index/video.fps:.3f}s',font=font(7,'sans'),fill='white')
     path=Path(path)
     path.parent.mkdir(parents=True,exist_ok=True)
@@ -250,7 +250,7 @@ def frame_strip(video,indices,path,*,columns=5,tile_width=240):
     return path
 
 
-def storyboard(video,path,*,columns=3,tile_width=360):
+def storyboard(video,path,*,columns=3,tile_width=360,backend='cpu'):
     """Save one captioned thumbnail per scene."""
     if columns<1 or tile_width<120:
         raise ValueError('Storyboard requires positive columns and tile_width >= 120')
@@ -267,7 +267,7 @@ def storyboard(video,path,*,columns=3,tile_width=360):
     for i,(index,name) in enumerate(items):
         x=margin+(i%columns)*(tile_width+gap)
         y=margin+(i//columns)*(tile_height+caption+gap)
-        tile=video.frame(index).resize((tile_width,tile_height),Image.Resampling.LANCZOS)
+        tile=video.frame(index,backend=backend).resize((tile_width,tile_height),Image.Resampling.LANCZOS)
         board.paste(tile,(x,y))
         label=f'{index/video.fps:05.2f}s  ·  {name}'
         if face.getlength(label)>tile_width:

@@ -155,8 +155,16 @@ class Video:
             current=self.scenes[slot].transition.combine(previous,current,offset/(overlap-1))
         return current
 
-    def frame(self,index):
-        return self._frame_image(index).resize((self.width,self.height),Image.Resampling.LANCZOS)
+    def frame(self,index,*,backend='cpu'):
+        if type(index) is not int or not 0<=index<self.frame_count:
+            raise ValueError(f'Frame index must be an integer from 0 to {self.frame_count-1}')
+        if backend in ('cpu','auto'):
+            return self._frame_image(index).resize((self.width,self.height),Image.Resampling.LANCZOS)
+        if backend!='gpu': raise ValueError('backend must be cpu, auto or gpu')
+        if self.alpha: raise ValueError('GPU frame readback does not preserve alpha')
+        from .gpu import GPUFrames
+        with GPUFrames(self) as gpu:
+            return Image.frombytes('RGB',(self.width,self.height),gpu.frame(index))
 
     def stills(self):
         """Return a representative frame index and caption for each scene."""

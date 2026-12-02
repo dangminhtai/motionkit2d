@@ -18,6 +18,11 @@ def fill(color):
 
 
 class GPUTests(unittest.TestCase):
+    def test_public_frame_backend_matches_gpu_renderer(self):
+        video=Video([Scene('frame',.2,fill('#235A8C'))],width=64,height=48)
+        self.assertEqual(video.frame(0,backend='gpu').tobytes(),self.gpu_frame(video,0).tobytes())
+        with self.assertRaises(ValueError): video.frame(-1,backend='gpu')
+
     @classmethod
     def setUpClass(cls):
         info=gpu_info()

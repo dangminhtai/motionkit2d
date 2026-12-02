@@ -80,9 +80,9 @@ def main():
         print(json.dumps(result,indent=2))
         return
     if args.frame is not None:
-        result=save_frame(video,args.frame,args.output or base.with_name(f'{base.name}_{args.frame:04d}.png'))
+        result=save_frame(video,args.frame,args.output or base.with_name(f'{base.name}_{args.frame:04d}.png'),backend=args.backend)
     elif args.storyboard:
-        result=storyboard(video,args.output or base.with_name(f'{base.name}_storyboard.png'))
+        result=storyboard(video,args.output or base.with_name(f'{base.name}_storyboard.png'),backend=args.backend)
     elif args.verify:
         result=verify(video,args.output or base.with_suffix('.mp4'),audio=args.expect_audio or bool(video.audio))
         print(json.dumps(result,indent=2))
@@ -94,7 +94,7 @@ def main():
                 raise ValueError
         except ValueError:
             parser.error('--strip requires 0 <= START < STOP <= frame_count')
-        result=frame_strip(video,range(start,stop),args.output or base.with_name(f'{base.name}_strip.png'))
+        result=frame_strip(video,range(start,stop),args.output or base.with_name(f'{base.name}_strip.png'),backend=args.backend)
     elif args.png_sequence:
         result=save_png_sequence(video,args.output or base.with_name(f'{base.name}_frames'))
     elif args.alpha_webm:
