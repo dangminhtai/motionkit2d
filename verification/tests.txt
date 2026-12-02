@@ -68,8 +68,10 @@ test_keyframes (test_motionkit.MotionKitTests.test_keyframes) ... ok
 test_native_portrait_and_random_access (test_motionkit.MotionKitTests.test_native_portrait_and_random_access) ... ok
 test_rgba_crossfade_keeps_straight_color_at_half_alpha (test_motionkit.MotionKitTests.test_rgba_crossfade_keeps_straight_color_at_half_alpha) ... ok
 test_sprites_clip_and_keep_pivot (test_motionkit.MotionKitTests.test_sprites_clip_and_keep_pivot) ... ok
+test_anchor_overlay_marks_prop_anchor (test_preview.PreviewTests.test_anchor_overlay_marks_prop_anchor) ... ok
 test_bounds_overlay_changes_preview_without_changing_source (test_preview.PreviewTests.test_bounds_overlay_changes_preview_without_changing_source) ... ok
 test_declared_asset_change_invalidates_cached_frame (test_preview.PreviewTests.test_declared_asset_change_invalidates_cached_frame) ... ok
+test_imported_project_module_reloads_after_edit (test_preview.PreviewTests.test_imported_project_module_reloads_after_edit) ... ok
 test_reloads_and_keeps_last_good_frame_during_syntax_error (test_preview.PreviewTests.test_reloads_and_keeps_last_good_frame_during_syntax_error) ... ok
 test_delayed_mixed_audio_waveform (test_rig_timeline_audio.AudioTests.test_delayed_mixed_audio_waveform) ... ok
 test_export_inherits_destination_permissions (test_rig_timeline_audio.AudioTests.test_export_inherits_destination_permissions) ... ok
@@ -85,6 +87,6 @@ test_no_triple_overlap (test_rig_timeline_audio.TimelineLayoutTests.test_no_trip
 test_vietnamese_wrapping_and_bounds (test_rig_timeline_audio.TimelineLayoutTests.test_vietnamese_wrapping_and_bounds) ... ok
 
 ----------------------------------------------------------------------
-Ran 85 tests in 18.725s
+Ran 87 tests in 23.933s
 
 OK

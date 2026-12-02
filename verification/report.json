@@ -1,5 +1,5 @@
 {
-  "version": "1.1.0rc3",
+  "version": "1.1.0rc4",
   "package_path": "<installed-wheel>/motionkit2d/__init__.py",
   "environment": {
     "python": "3.12.4",
@@ -18,12 +18,12 @@
     "test_integration.py": "af56a35125d28cf777fa0153468f97288a812abd9fb96ab4361c3482f0409281",
     "test_interactions.py": "ea753f38c6daad1d3457d46b5eef017ab6e74e77dc1e08c1ede0fb318b8a62ef",
     "test_motionkit.py": "e8783023633303202adb3c19a0ea2dfcc218273520c89de2059577ea40d9119b",
-    "test_preview.py": "92b2b5c84f094290e2417cc818b461433ce01bf1fa628678b92d264cdd225b32",
-    "test_rig_timeline_audio.py": "ec2d88528637ee68abe3146f2dcbba654cf7ab2c238d7cd911e85fd496362c62"
+    "test_preview.py": "cadc7531f433928dcc54c9a01895740e07eca70d408f48a61ff7704ed5cf0d97",
+    "test_rig_timeline_audio.py": "a65dd4bb88b502873729b07e0d72d3d97bf19396489314eb81af2c0315653692"
   },
   "tests": {
     "status": "PASS",
-    "count": 85,
+    "count": 87,
     "skips_reported": 0
   },
   "preflight": {
@@ -167,7 +167,7 @@
       "audio_signal": {
         "start": 3.5,
         "before": 0.0,
-        "during": 0.10481104999780655,
+        "during": 0.10479430854320526,
         "after": 0.0
       }
     },
@@ -184,13 +184,13 @@
       "audio_signal": {
         "start": 3.5,
         "before": 0.0,
-        "during": 0.10481104999780655,
+        "during": 0.10479430854320526,
         "after": 0.0
       }
     }
   },
   "evidence_sha256": {
-    "tests.txt": "02852ed627b118f1064e385a3872f87f6e01c037241bd7d105d35dca653a632f",
-    "benchmark.json": "c054b7906cc24a86a1e361b1ab85b28d19780582845fe7e322c7dd3b7223b212"
+    "tests.txt": "bcd8804adfe5fed0a787a04dfedab3ec0d23f2880ccd787a18b56ea2c891f0d0",
+    "benchmark.json": "31fa8d64986b1f7cec9ab8e9bd7963efd0857384dc4462760424ae3f801fd77a"
   }
 }

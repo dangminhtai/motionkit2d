@@ -16,7 +16,7 @@ Mục đích: tài liệu giao việc để Codex triển khai trong repository 
 | M5 | IN PROGRESS | `Choreography` có approach, pick_up, hand_over, place/release ballistic, kiểm contact/continuity và sampling ngẫu nhiên; ba scene ví dụ chạy. Chưa kiểm đủ parent transform/flip và continuity qua tất cả frame của video xuất. |
 | M6 | IN PROGRESS | `WordTiming` và `load_word_timings` nhận timestamp đã kiểm duyệt, karaoke dùng mốc thật. `WhisperWordAligner` chạy offline với model `base.en` trên WAV giọng Windows “Hello world”, trả mốc 0–0,30s và 0,30–0,66s. Đây là kiểm thử adapter tiếng Anh, chưa đánh giá chất lượng alignment tiếng Việt. |
 | M7 | IN PROGRESS | `Video(alpha=True)`, PNG sequence RGBA, WebM VP9 alpha decode đối chiếu PASS trên mẫu và transition 20 frame. Crossfade RGBA dùng premultiplied compositing; group opacity alpha test PASS. WebM alpha mix AudioCue sang Opus và decode audio thật PASS. Chưa có ma trận codec đa nền tảng. |
-| M8 | IN PROGRESS | Benchmark `--mode matrix` đo 720p/1080p với 10/100/1.000 node và text tiếng Việt, 3 lượt + startup/RSS tại `verification/benchmark.json`; baseline 1.0.2 cùng máy cho 10 node 720p/1080p và text có hash trùng. Export 72 frame và video 60 giây/1.440 frame full decode PASS. Wheel 1.1.0rc3 cài riêng chạy acceptance mở rộng: 85 test, preflight/QC/audio signal PASS; wheel/sdist/Twine/distribution gate cần chạy lại sau cập nhật evidence. CI Linux/macOS PASS, Windows còn đang chạy; RC chỉ ở draft PR, chưa publish. |
+| M8 | IN PROGRESS | Benchmark `--mode matrix` đo 720p/1080p với 10/100/1.000 node và text tiếng Việt, 3 lượt + startup/RSS tại `verification/benchmark.json`; baseline 1.0.2 cùng máy cho 10 node 720p/1080p và text có hash trùng. Export 72 frame và video 60 giây/1.440 frame full decode PASS. Wheel 1.1.0rc4 cài riêng chạy acceptance mở rộng: 87 test, preflight/QC/audio signal PASS; wheel/sdist/Twine/distribution gate cần chạy lại sau cập nhật evidence. CI đa nền tảng cần chạy lại với bản sửa audio hữu hạn; RC chỉ ở draft PR, chưa publish. |
 
 ## 1. Mục tiêu và cách thực hiện
 
@@ -297,20 +297,6 @@ Mỗi milestone phải có:
 - **Bước tiếp theo:** milestone đã đủ điều kiện bắt đầu.
 
 Không đánh dấu DONE chỉ vì đã viết code, thêm một option CLI hoặc mock thành công.
-
-### Gói giao việc đầu tiên đề xuất cho Codex
-
-~~~text
-Đọc docs/roadmap.md và hướng dẫn repository.
-Triển khai M0–M2 trước trên checkout hiện tại: xác minh baseline, sửa clipping,
-rồi tối ưu scene graph. Giữ tương thích API và deterministic frame sampling.
-
-Bám tiêu chí nghiệm thu trong file, đặc biệt ca x=150 dịch -100, callback Pillow
-legacy, Node mutable, group opacity và camera/HUD. Không sửa test để bỏ qua lỗi.
-
-Chia thành các thay đổi nhỏ có thể review. Khi xong, bàn giao diff, test đã chạy,
-demo và benchmark trước/sau; cập nhật trạng thái kế hoạch.
-~~~
 
 ## 13. Nguồn tham chiếu
 
