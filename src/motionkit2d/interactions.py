@@ -12,11 +12,20 @@ class _Hold:
     attachment: Attachment
 
 
+@dataclass(frozen=True)
+class _HeldReference:
+    prop: object
+    transform: Transform
+
+    def world_transform(self,t): return self.transform
+    def local_anchor(self,name,t): return self.prop.local_anchor(name,t)
+
+
 class Choreography:
     """One drawable prop with explicit pick-up, hand-off and ballistic release."""
     def __init__(self,prop,*,anchor='grip',tolerance=1):
         if not isfinite(tolerance) or tolerance<0: raise ValueError('Invalid contact tolerance')
-        self.prop,self.anchor,self.tolerance=prop,anchor,tolerance
+        self.prop,self.anchor_name,self.tolerance=prop,anchor,tolerance
         self._holds=[]
         self._release=None
 
@@ -27,10 +36,12 @@ class Choreography:
     def pick_up(self,actor,*,hand='hand_right',at):
         if self._holds or self._release or not isfinite(at) or at<0:
             raise ValueError('Pick-up must be the first nonnegative event')
-        if hypot(*(a-b for a,b in zip(self.prop.anchor(self.anchor,at),actor.anchor(hand,at))))>self.tolerance:
+        if hypot(*(a-b for a,b in zip(self.prop.anchor(self.anchor_name,at),actor.anchor(hand,at))))>self.tolerance:
             raise ValueError('Prop and hand are not in contact at pick-up')
-        candidate=Attachment(self.prop,self.anchor,actor,hand,start=at)
-        before=self.prop.world_transform(at); after=candidate.world_transform(at)
+        before=self.prop.world_transform(at)
+        candidate=Attachment(_HeldReference(self.prop,before),self.anchor_name,actor,hand,
+                             start=at,preserve_world=True)
+        after=candidate.world_transform(at)
         if (hypot(before.x-after.x,before.y-after.y)>self.tolerance
             or abs(before.scale-after.scale)>1e-6
             or abs(before.rotation-after.rotation)>1e-6 or before.flip!=after.flip):
@@ -42,7 +53,8 @@ class Choreography:
         if not self._holds or self._release or not isfinite(at) or at<=self._holds[-1].start:
             raise ValueError('Hand-off requires a later held interval')
         before=self.world_transform(at)
-        candidate=Attachment(self.prop,self.anchor,actor,hand,start=at)
+        candidate=Attachment(_HeldReference(self.prop,before),self.anchor_name,actor,hand,
+                             start=at,preserve_world=True)
         after=candidate.world_transform(at)
         distance=hypot(before.x-after.x,before.y-after.y)
         if (distance>self.tolerance or abs(before.scale-after.scale)>1e-6

@@ -293,18 +293,26 @@ class Attachment:
     Child transform scale/rotation/flip are relative to target while held.
     Before start the child keeps its independent transform. No render history.
     """
-    def __init__(self, child, child_anchor, target, target_anchor, *, start=0, release=None):
+    def __init__(self, child, child_anchor, target, target_anchor, *, start=0, release=None,
+                 preserve_world=False):
         if not isfinite(start) or (release is not None and (not isfinite(release) or release<start)):
             raise ValueError('Invalid attachment interval')
         self.child,self.child_anchor,self.target,self.target_anchor=child,child_anchor,target,target_anchor
         self.start,self.release=start,release
+        self._relative=None
+        if preserve_world:
+            parent=target.world_transform(start)
+            world=child.world_transform(start)
+            self._relative=Transform(scale=world.scale/parent.scale,
+                rotation=(world.rotation-parent.rotation)*(-1 if parent.flip else 1),
+                flip=parent.flip!=world.flip)
 
     def world_transform(self,t):
         if t<self.start:
             return self.child.world_transform(t)
         at=min(t,self.release) if self.release is not None else t
         parent=self.target.world_transform(at)
-        relative=self.child.world_transform(at)
+        relative=self._relative if self._relative is not None else self.child.world_transform(at)
         tr=Transform(scale=parent.scale*relative.scale,
                      rotation=parent.rotation+(-relative.rotation if parent.flip else relative.rotation),
                      flip=parent.flip!=relative.flip)
