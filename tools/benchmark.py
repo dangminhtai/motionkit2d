@@ -50,6 +50,65 @@ def graph_benchmark():
             'platform':platform.platform(),'dimensions':[320,180],'repeats':3,'cases':cases}
 
 
+def matrix_benchmark():
+    """Separate 720p/1080p render-only workloads from real video export."""
+    from motionkit2d import AnimatedText
+    from motionkit2d.export import render,verify
+    import runpy
+    try:
+        import psutil
+        process=psutil.Process()
+        rss=lambda:process.memory_info().rss
+    except ImportError:
+        rss=lambda:None
+    cases={}
+    def paint(image,frame):
+        draw.rect(draw.draw(image),0,0,4,4,0,'#FFFFFF')
+    for width,height in ((1280,720),(1920,1080)):
+        for count in (10,100,1000):
+            nodes=[Node(str(i),paint,transform=Transform((i*17)%(width-4),(i*23)%(height-4)),
+                        bounds=Rect(0,0,4,4)) for i in range(count)]
+            video=Video([Scene('dense',1,SceneGraph(nodes))],width=width,height=height,fps=1)
+            start=perf_counter();video.frame(0);startup=perf_counter()-start
+            runs=[];digest=None
+            for _ in range(3):
+                start=perf_counter();image=video.frame(0)
+                runs.append(perf_counter()-start)
+                digest=hashlib.sha256(image.tobytes()).hexdigest()
+            cases[f'{width}x{height}/nodes-{count}']={
+                'startup_seconds':startup,'seconds_runs':runs,'median_seconds':median(runs),
+                'sha256':digest,'rss_bytes_after':rss()}
+        text=AnimatedText('Tiếng Việt',x=40,y=30,width=400,height=100,size=36)
+        video=Video([Scene('text',1,lambda im,f:text.draw(im,f.t))],
+                    width=width,height=height,fps=1)
+        video.frame(0);runs=[]
+        for _ in range(3):
+            start=perf_counter();video.frame(0);runs.append(perf_counter()-start)
+        cases[f'{width}x{height}/text']={'seconds_runs':runs,'median_seconds':median(runs),
+                                         'rss_bytes_after':rss()}
+    project=Path('examples/interactions.py').resolve()
+    video=runpy.run_path(str(project))['VIDEO']
+    destination=Path('output/benchmark-media/interactions.mp4')
+    details={};start=perf_counter()
+    render(video,destination,backend='cpu',encoder='cpu',workers=1,report=details)
+    details['verification']=verify(video,destination)
+    details['wall_seconds']=perf_counter()-start
+    details['rss_bytes_after']=rss()
+    long_graph=SceneGraph([Node(str(i),paint,transform=Transform(20+i*22,30+i*9),
+                                bounds=Rect(0,0,4,4)) for i in range(10)])
+    long_video=Video([Scene('long',60,long_graph)],width=320,height=180,fps=24)
+    long_details={};long_path=Path('output/benchmark-media/long.mp4')
+    before=rss();start=perf_counter()
+    render(long_video,long_path,backend='cpu',encoder='cpu',workers=1,report=long_details)
+    long_details['verification']=verify(long_video,long_path)
+    long_details['wall_seconds']=perf_counter()-start
+    long_details['rss_bytes_before']=before
+    long_details['rss_bytes_after']=rss()
+    return {'version':__version__,'mode':'matrix','python':platform.python_version(),
+            'platform':platform.platform(),'repeats':3,'cases':cases,'export':details,
+            'long_export':long_details}
+
+
 def export_benchmark(project,output):
     """Compare complete exports, including startup/encoder/probe costs."""
     from dataclasses import replace
@@ -74,11 +133,12 @@ def export_benchmark(project,output):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--mode',choices=('frames','graph','export'),default='frames')
+    parser.add_argument('--mode',choices=('frames','graph','matrix','export'),default='frames')
     parser.add_argument('--project',type=Path,default=Path('examples/gpu_showcase.py'))
     parser.add_argument('--output',type=Path,default=Path('output/benchmark.json'))
     args=parser.parse_args()
     report=(frame_benchmark() if args.mode=='frames' else graph_benchmark() if args.mode=='graph'
+            else matrix_benchmark() if args.mode=='matrix'
             else export_benchmark(args.project,args.output.parent/'benchmark-media'))
     args.output.parent.mkdir(parents=True,exist_ok=True)
     args.output.write_bytes((json.dumps(report,indent=2)+'\n').encode('utf-8'))
