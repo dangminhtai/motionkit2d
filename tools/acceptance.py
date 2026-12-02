@@ -78,10 +78,10 @@ def main():
                 'camera':integrated_video.scenes[0].paint.camera is not None,
                 'choreography':any(isinstance(node.content,mk.Choreography)
                                     for node in integrated_video.scenes[0].paint.nodes.values()),
-                'reviewed_word_timing':any(isinstance(node.content,mk.AnimatedText)
+                'provided_word_timing':any(isinstance(node.content,mk.AnimatedText)
                                             and node.content.word_timings
                                             for node in integrated_video.scenes[0].paint.nodes.values())}
-    if not all(integrated[key] for key in ('camera','choreography','reviewed_word_timing')):
+    if not all(integrated[key] for key in ('camera','choreography','provided_word_timing')):
         raise RuntimeError('Integrated example lacks a declared roadmap feature')
     summary=tests.stdout+tests.stderr
     report={'version':mk.__version__,'package_path':'<installed-wheel>/motionkit2d/__init__.py',

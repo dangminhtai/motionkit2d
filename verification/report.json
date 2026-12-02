@@ -1,5 +1,5 @@
 {
-  "version": "1.1.0rc4",
+  "version": "1.1.0rc5",
   "package_path": "<installed-wheel>/motionkit2d/__init__.py",
   "environment": {
     "python": "3.12.4",
@@ -13,17 +13,17 @@
   },
   "test_sources_encoding": "UTF-8/LF",
   "test_sources_sha256": {
-    "test_acceleration.py": "6289bdeae6127d2122ba746667b5cd491896d7ef110d63bfd9566b325f8840e2",
-    "test_director.py": "cf00e5d1e6d13629f9ab4cc3971f6ca9e7aaa52123e92054f5dba38f87c10d74",
+    "test_acceleration.py": "2777b90168b1202ec93af563150c822dfd0fe40104d41f2198c795107f9c3949",
+    "test_director.py": "f752603bb4058caa421a3de5def9bc71a3b6ec6df707436288d5b9b9d6425b5a",
     "test_integration.py": "af56a35125d28cf777fa0153468f97288a812abd9fb96ab4361c3482f0409281",
-    "test_interactions.py": "ea753f38c6daad1d3457d46b5eef017ab6e74e77dc1e08c1ede0fb318b8a62ef",
+    "test_interactions.py": "01b193ae981417993190f23ad514f6b36c382aae09f2e75b7a5a88e22fcefd04",
     "test_motionkit.py": "e8783023633303202adb3c19a0ea2dfcc218273520c89de2059577ea40d9119b",
-    "test_preview.py": "cadc7531f433928dcc54c9a01895740e07eca70d408f48a61ff7704ed5cf0d97",
+    "test_preview.py": "5d5b3c9ccb777294ddce74e2bf07b988fdb531816cf8bba1dc32a124e9e1a78a",
     "test_rig_timeline_audio.py": "a65dd4bb88b502873729b07e0d72d3d97bf19396489314eb81af2c0315653692"
   },
   "tests": {
     "status": "PASS",
-    "count": 87,
+    "count": 98,
     "skips_reported": 0
   },
   "preflight": {
@@ -42,6 +42,23 @@
     "seconds": 1.0,
     "audio_streams": 0,
     "decode": "ok"
+  },
+  "integration": {
+    "video": {
+      "width": 320,
+      "height": 240,
+      "avg_frame_rate": "12/1",
+      "nb_read_frames": "24",
+      "codec_name": "h264",
+      "pix_fmt": "yuv420p",
+      "seconds": 2.0,
+      "audio_streams": 0,
+      "decode": "ok"
+    },
+    "preview_frame_sha256": "01f6424789a94dc27e7fcb2bd5ccca4cfe51f5bc54e059de31012cc48fbdff0a",
+    "camera": true,
+    "choreography": true,
+    "provided_word_timing": true
   },
   "qc": {
     "status": "PASS",
@@ -189,8 +206,48 @@
       }
     }
   },
+  "browser_preview": {
+    "status": "PASS",
+    "scope": "Local Windows 11, Chromium 140, installed RC5 wheel",
+    "command": "python tools/preview_browser_smoke.py",
+    "checks": [
+      "play",
+      "frame seek",
+      "scene select",
+      "overlay",
+      "syntax error",
+      "last-good frame",
+      "reload recovery",
+      "clean shutdown"
+    ]
+  },
+  "speech_alignment": {
+    "status": "PASS",
+    "scope": "One Vietnamese TTS sample; no general accuracy claim",
+    "audio": "speech_vi.mp3",
+    "reference": "speech_vi.json",
+    "reference_source": "TTS WordBoundary",
+    "whisper_medium_seconds": [
+      [
+        0,
+        0.5
+      ],
+      [
+        0.5,
+        0.7
+      ],
+      [
+        0.7,
+        0.96
+      ]
+    ],
+    "whisper_base": "TRANSCRIPT_MISMATCH_REJECTED"
+  },
   "evidence_sha256": {
-    "tests.txt": "bcd8804adfe5fed0a787a04dfedab3ec0d23f2880ccd787a18b56ea2c891f0d0",
-    "benchmark.json": "31fa8d64986b1f7cec9ab8e9bd7963efd0857384dc4462760424ae3f801fd77a"
+    "tests.txt": "a1dffeccb106f55ac4f291bf1a88187891bfb764398bdb3910fb521f0217f6ce",
+    "baseline.txt": "2104c5b9847b263107727d84df9836dd74e5b3fde3b467268b673c23194f2790",
+    "benchmark.json": "39834aa7a47de06635a29fca4461fbc2493cfd31914d25356193dec782c7cf6f",
+    "speech_vi.json": "845442aa0fd41c5403958a62da62de87710e8696d71d40e9cf89ff3bace6e406",
+    "speech_vi.mp3": "9d0ad1e8813adf44faee4098438f24bf899838f39aa8552b4ba1aca90f8689d9"
   }
 }

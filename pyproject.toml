@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "motionkit2d"
-version = "1.1.0rc4"
+version = "1.1.0rc5"
 description = "Deterministic 2D motion graphics from Python scenes"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -29,3 +29,8 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 motionkit2d = ["fonts/*.ttf", "fonts/LICENSE.txt"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+norecursedirs = ["output", "build", "dist", ".venv*"]
+pythonpath = ["src"]

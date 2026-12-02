@@ -412,6 +412,21 @@ class AnimationTests(unittest.TestCase):
         self.assertNotEqual(image(1.7),image(1.8))
         with self.assertRaises(ValueError): WordTiming('x',0,1,'unknown')
 
+    def test_vietnamese_tts_reference_changes_highlight_on_frame(self):
+        from motionkit2d import load_word_timings
+        reference=Path(__file__).resolve().parents[1]/'verification/speech_vi.json'
+        timings=load_word_timings(reference)
+        self.assertEqual([word.text for word in timings],['Xin','chào','bạn'])
+        self.assertTrue(all(word.source=='tts' for word in timings))
+        text=AnimatedText('Xin chào bạn',preset='karaoke',enter=0,hold=2,exit=0,
+                          x=0,y=0,width=260,height=80,size=24,word_timings=timings)
+        def frame(index):
+            image=Image.new('RGB',(520,160))
+            text.draw(image,index/30)
+            return image.tobytes()
+        self.assertNotEqual(frame(11),frame(12))
+        self.assertNotEqual(frame(18),frame(19))
+
     def test_easing_endpoints_and_overshoot(self):
         for ease in ('back','bounce','elastic','spring'):
             self.assertAlmostEqual(effects.curve(0,ease),0)

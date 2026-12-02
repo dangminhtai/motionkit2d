@@ -1,7 +1,10 @@
+Preview: http://127.0.0.1:49392/
+Preview: http://127.0.0.1:49394/
 test_auto_fallback_and_explicit_gpu_failure_preserve_destination (test_acceleration.ExportTests.test_auto_fallback_and_explicit_gpu_failure_preserve_destination) ... ok
 test_cpu_import_and_auto_render_without_gpu_extra (test_acceleration.ExportTests.test_cpu_import_and_auto_render_without_gpu_extra) ... ok
 test_parallel_spawn_preserves_frame_order (test_acceleration.ExportTests.test_parallel_spawn_preserves_frame_order) ... ok
 test_custom_transition_uses_gpu_source_painters (test_acceleration.GPUTests.test_custom_transition_uses_gpu_source_painters) ... ok
+test_integrated_scene_reports_actual_raster_uploads (test_acceleration.GPUTests.test_integrated_scene_reports_actual_raster_uploads) ... ok
 test_legacy_upload_orientation_and_lanczos (test_acceleration.GPUTests.test_legacy_upload_orientation_and_lanczos) ... ok
 test_native_shapes_text_layers_premultiplied_alpha (test_acceleration.GPUTests.test_native_shapes_text_layers_premultiplied_alpha) ... ok
 test_native_transition_clocks_and_random_access (test_acceleration.GPUTests.test_native_transition_clocks_and_random_access) ... ok
@@ -11,9 +14,11 @@ test_all_transition_endpoints_and_custom (test_director.AnimationTests.test_all_
 test_composition_and_qc_detect_actual_failures (test_director.AnimationTests.test_composition_and_qc_detect_actual_failures) ... ok
 test_easing_endpoints_and_overshoot (test_director.AnimationTests.test_easing_endpoints_and_overshoot) ... ok
 test_effect_chain_registry_and_alpha (test_director.AnimationTests.test_effect_chain_registry_and_alpha) ... ok
+test_karaoke_offset_punctuation_silence_and_source (test_director.AnimationTests.test_karaoke_offset_punctuation_silence_and_source) ... ok
 test_karaoke_uses_reviewed_word_timestamps (test_director.AnimationTests.test_karaoke_uses_reviewed_word_timestamps) ... ok
 test_png_sequence_preserves_transparent_and_half_alpha (test_director.AnimationTests.test_png_sequence_preserves_transparent_and_half_alpha) ... ok
 test_text_unicode_timing_and_random_access (test_director.AnimationTests.test_text_unicode_timing_and_random_access) ... ok
+test_vietnamese_tts_reference_changes_highlight_on_frame (test_director.AnimationTests.test_vietnamese_tts_reference_changes_highlight_on_frame) ... ok
 test_whisper_adapter_rejects_transcript_mismatch (test_director.AnimationTests.test_whisper_adapter_rejects_transcript_mismatch) ... ok
 test_actions_are_finite_and_random_access (test_director.CharacterTests.test_actions_are_finite_and_random_access) ... ok
 test_builder_independent_appearance_and_render (test_director.CharacterTests.test_builder_independent_appearance_and_render) ... ok
@@ -29,11 +34,13 @@ test_external_catalog_requires_explicit_adapter (test_director.ManifestTests.tes
 test_json_demo_random_access (test_director.ManifestTests.test_json_demo_random_access) ... ok
 test_manifest_attachment_inherits_nested_target_transform (test_director.ManifestTests.test_manifest_attachment_inherits_nested_target_transform) ... ok
 test_manifest_errors_paths_presets_and_tracks (test_director.ManifestTests.test_manifest_errors_paths_presets_and_tracks) ... ok
+test_bounded_opacity_group_matches_full_surface_with_clip (test_director.SceneGraphTests.test_bounded_opacity_group_matches_full_surface_with_clip) ... ok
 test_bounded_painter_matches_unbounded_visible_pixels (test_director.SceneGraphTests.test_bounded_painter_matches_unbounded_visible_pixels) ... ok
 test_camera_coordinate_roundtrip_and_framing (test_director.SceneGraphTests.test_camera_coordinate_roundtrip_and_framing) ... ok
 test_camera_leaves_hud_still_and_world_moves (test_director.SceneGraphTests.test_camera_leaves_hud_still_and_world_moves) ... ok
 test_character_negative_local_coordinates_survive_node_transform (test_director.SceneGraphTests.test_character_negative_local_coordinates_survive_node_transform) ... ok
 test_deep_group_chain_renders_without_full_surface_per_group (test_director.SceneGraphTests.test_deep_group_chain_renders_without_full_surface_per_group) ... ok
+test_effect_padding_is_not_cut_by_group_bounds (test_director.SceneGraphTests.test_effect_padding_is_not_cut_by_group_bounds) ... ok
 test_explicit_legacy_pillow_callback_keeps_viewport_image_contract (test_director.SceneGraphTests.test_explicit_legacy_pillow_callback_keeps_viewport_image_contract) ... ok
 test_group_opacity_applies_once_with_transparent_output (test_director.SceneGraphTests.test_group_opacity_applies_once_with_transparent_output) ... ok
 test_hierarchy_group_opacity_z_order_and_clip (test_director.SceneGraphTests.test_hierarchy_group_opacity_z_order_and_clip) ... ok
@@ -45,6 +52,8 @@ test_local_helper_painter_flip_scale_and_rotation (test_director.SceneGraphTests
 test_local_helper_painter_negative_coordinates_and_parent (test_director.SceneGraphTests.test_local_helper_painter_negative_coordinates_and_parent) ... ok
 test_local_helper_painter_survives_translation_and_camera (test_director.SceneGraphTests.test_local_helper_painter_survives_translation_and_camera) ... ok
 test_node_mutation_changes_same_frame (test_director.SceneGraphTests.test_node_mutation_changes_same_frame) ... ok
+test_parent_order_visibility_and_topology_mutate_at_same_frame (test_director.SceneGraphTests.test_parent_order_visibility_and_topology_mutate_at_same_frame) ... ok
+test_shared_graph_respects_each_video_viewport_and_camera (test_director.SceneGraphTests.test_shared_graph_respects_each_video_viewport_and_camera) ... ok
 test_transform_composition_inverse_with_reflection (test_director.SceneGraphTests.test_transform_composition_inverse_with_reflection) ... ok
 test_click_beat_estimate_and_silence (test_director.SignalTests.test_click_beat_estimate_and_silence) ... ok
 test_includes_presets_cycles_and_preflight (test_integration.CompilerIntegrationTests.test_includes_presets_cycles_and_preflight) ... ok
@@ -59,7 +68,9 @@ test_constraints_and_unreachable (test_integration.SpatialTests.test_constraints
 test_route_around_thin_wall (test_integration.SpatialTests.test_route_around_thin_wall) ... ok
 test_missing_schema_and_nonfinite_geometry_are_rejected (test_integration.StableContractTests.test_missing_schema_and_nonfinite_geometry_are_rejected) ... ok
 test_public_legacy_and_new_exports (test_integration.StableContractTests.test_public_legacy_and_new_exports) ... ok
+test_demo_contact_at_every_held_frame (test_interactions.InteractionTests.test_demo_contact_at_every_held_frame) ... ok
 test_handoff_and_release_are_continuous_and_order_independent (test_interactions.InteractionTests.test_handoff_and_release_are_continuous_and_order_independent) ... ok
+test_parent_scale_rotation_flip_preserve_contact_through_handoff (test_interactions.InteractionTests.test_parent_scale_rotation_flip_preserve_contact_through_handoff) ... ok
 test_rejects_handoff_without_contact (test_interactions.InteractionTests.test_rejects_handoff_without_contact) ... ok
 test_release_inherits_moving_parent_world_velocity (test_interactions.InteractionTests.test_release_inherits_moving_parent_world_velocity) ... ok
 test_assets_accept_new_content (test_motionkit.MotionKitTests.test_assets_accept_new_content) ... ok
@@ -70,8 +81,10 @@ test_rgba_crossfade_keeps_straight_color_at_half_alpha (test_motionkit.MotionKit
 test_sprites_clip_and_keep_pivot (test_motionkit.MotionKitTests.test_sprites_clip_and_keep_pivot) ... ok
 test_anchor_overlay_marks_prop_anchor (test_preview.PreviewTests.test_anchor_overlay_marks_prop_anchor) ... ok
 test_bounds_overlay_changes_preview_without_changing_source (test_preview.PreviewTests.test_bounds_overlay_changes_preview_without_changing_source) ... ok
+test_busy_preview_returns_429_without_handler_error (test_preview.PreviewTests.test_busy_preview_returns_429_without_handler_error) ... ok
 test_declared_asset_change_invalidates_cached_frame (test_preview.PreviewTests.test_declared_asset_change_invalidates_cached_frame) ... ok
 test_imported_project_module_reloads_after_edit (test_preview.PreviewTests.test_imported_project_module_reloads_after_edit) ... ok
+test_loopback_http_preview_serves_metadata_frame_and_ui (test_preview.PreviewTests.test_loopback_http_preview_serves_metadata_frame_and_ui) ... ok
 test_reloads_and_keeps_last_good_frame_during_syntax_error (test_preview.PreviewTests.test_reloads_and_keeps_last_good_frame_during_syntax_error) ... ok
 test_delayed_mixed_audio_waveform (test_rig_timeline_audio.AudioTests.test_delayed_mixed_audio_waveform) ... ok
 test_export_inherits_destination_permissions (test_rig_timeline_audio.AudioTests.test_export_inherits_destination_permissions) ... ok
@@ -87,6 +100,6 @@ test_no_triple_overlap (test_rig_timeline_audio.TimelineLayoutTests.test_no_trip
 test_vietnamese_wrapping_and_bounds (test_rig_timeline_audio.TimelineLayoutTests.test_vietnamese_wrapping_and_bounds) ... ok
 
 ----------------------------------------------------------------------
-Ran 87 tests in 23.933s
+Ran 98 tests in 22.578s
 
 OK

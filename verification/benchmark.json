@@ -1,93 +1,93 @@
 {
-  "version": "1.1.0rc4",
+  "version": "1.1.0rc5",
   "mode": "matrix",
   "python": "3.12.4",
   "platform": "Windows-11-10.0.26100-SP0",
   "repeats": 3,
   "cases": {
     "1280x720/nodes-10": {
-      "startup_seconds": 0.051255599999421975,
+      "startup_seconds": 0.053256200000760145,
       "seconds_runs": [
-        0.05514700000094308,
-        0.054453799999464536,
-        0.05572790000042005
+        0.04661860000123852,
+        0.05063510000036331,
+        0.055129299998952774
       ],
-      "median_seconds": 0.05514700000094308,
+      "median_seconds": 0.05063510000036331,
       "sha256": "7b81d4c72fc8591010695d3922d281f6d842f58fe9ed539325d4a44d062bd041",
-      "rss_bytes_after": 44437504
+      "rss_bytes_after": 45322240
     },
     "1280x720/nodes-100": {
-      "startup_seconds": 0.06872459999976854,
+      "startup_seconds": 0.05219289999877219,
       "seconds_runs": [
-        0.05699800000002142,
-        0.05894820000139589,
-        0.0534616000004462
+        0.07036000000152853,
+        0.055789300000469666,
+        0.05773540000154753
       ],
-      "median_seconds": 0.05699800000002142,
+      "median_seconds": 0.05773540000154753,
       "sha256": "502eaed2de8ce03a4d9a08f9e8f26efad4452d6f7352591434be987f5eba8da1",
-      "rss_bytes_after": 44605440
+      "rss_bytes_after": 45379584
     },
     "1280x720/nodes-1000": {
-      "startup_seconds": 0.13363399999980174,
+      "startup_seconds": 0.11500609999711742,
       "seconds_runs": [
-        0.13068679999923916,
-        0.16589139999996405,
-        0.16885480000019015
+        0.1363223000007565,
+        0.14294579999841517,
+        0.1301573000018834
       ],
-      "median_seconds": 0.16589139999996405,
+      "median_seconds": 0.1363223000007565,
       "sha256": "25f0d7b8a591219530840b000cd80222fba3163c8c2e8c33696cd00f9607fbd1",
-      "rss_bytes_after": 45248512
+      "rss_bytes_after": 46313472
     },
     "1280x720/text": {
       "seconds_runs": [
-        0.0878143000009004,
-        0.06432620000123279,
-        0.06626440000036382
+        0.09420030000183033,
+        0.08446909999838681,
+        0.0687870000001567
       ],
-      "median_seconds": 0.06626440000036382,
-      "rss_bytes_after": 45735936
+      "median_seconds": 0.08446909999838681,
+      "rss_bytes_after": 46682112
     },
     "1920x1080/nodes-10": {
-      "startup_seconds": 0.11404070000025968,
+      "startup_seconds": 0.10310039999967557,
       "seconds_runs": [
-        0.1170615999999427,
-        0.10606079999888607,
-        0.10390750000078697
+        0.08948479999889969,
+        0.09008229999744799,
+        0.1040474000001268
       ],
-      "median_seconds": 0.10606079999888607,
+      "median_seconds": 0.09008229999744799,
       "sha256": "5db9bd4d8d6d09500fd7c303f845abe73d65261828333ff9a869a2f8a1335d4d",
-      "rss_bytes_after": 49954816
+      "rss_bytes_after": 51019776
     },
     "1920x1080/nodes-100": {
-      "startup_seconds": 0.14924080000128015,
+      "startup_seconds": 0.12187970000013593,
       "seconds_runs": [
-        0.14012279999951716,
-        0.1397276999996393,
-        0.1240312999998423
+        0.10274340000250959,
+        0.10180270000273595,
+        0.11572760000126436
       ],
-      "median_seconds": 0.1397276999996393,
+      "median_seconds": 0.10274340000250959,
       "sha256": "b7502d5c1de4f776247c8695687891889a9a4cde875796d165350134c97644b9",
-      "rss_bytes_after": 50225152
+      "rss_bytes_after": 51716096
     },
     "1920x1080/nodes-1000": {
-      "startup_seconds": 0.20337369999833754,
+      "startup_seconds": 0.15953299999819137,
       "seconds_runs": [
-        0.21601919999920938,
-        0.18895900000097754,
-        0.22037930000078632
+        0.15402700000049663,
+        0.17777509999723407,
+        0.17436599999928148
       ],
-      "median_seconds": 0.21601919999920938,
+      "median_seconds": 0.17436599999928148,
       "sha256": "f25366055ec97db53e7e73ada1ef87cc0c0789aa91041a9c9f02c1ffed3029d8",
-      "rss_bytes_after": 50921472
+      "rss_bytes_after": 51097600
     },
     "1920x1080/text": {
       "seconds_runs": [
-        0.20720240000082413,
-        0.2026371999982075,
-        0.16226370000003953
+        0.14292159999968135,
+        0.12887009999758448,
+        0.13359940000009374
       ],
-      "median_seconds": 0.2026371999982075,
-      "rss_bytes_after": 50569216
+      "median_seconds": 0.13359940000009374,
+      "rss_bytes_after": 51490816
     }
   },
   "export": {
@@ -105,9 +105,9 @@
       }
     ],
     "native_gpu_scenes": 0,
-    "seconds": 0.7546720999998797,
+    "seconds": 0.6542330000011134,
     "frames": 72,
-    "fps": 95.40567353690626,
+    "fps": 110.05253480010558,
     "verification": {
       "width": 320,
       "height": 240,
@@ -119,8 +119,8 @@
       "audio_streams": 0,
       "decode": "ok"
     },
-    "wall_seconds": 0.8712844000001496,
-    "rss_bytes_after": 50790400
+    "wall_seconds": 0.7828212999993411,
+    "rss_bytes_after": 51503104
   },
   "long_export": {
     "backend": "cpu",
@@ -137,9 +137,9 @@
       }
     ],
     "native_gpu_scenes": 0,
-    "seconds": 9.15226900000016,
+    "seconds": 5.786851900000329,
     "frames": 1440,
-    "fps": 157.33803278727655,
+    "fps": 248.83996080838324,
     "verification": {
       "width": 320,
       "height": 180,
@@ -151,9 +151,9 @@
       "audio_streams": 0,
       "decode": "ok"
     },
-    "wall_seconds": 9.44073059999937,
-    "rss_bytes_before": 50790400,
-    "rss_bytes_after": 53026816
+    "wall_seconds": 6.0157785000010335,
+    "rss_bytes_before": 51503104,
+    "rss_bytes_after": 53399552
   },
   "baseline": {
     "version": "1.0.2",
@@ -203,5 +203,201 @@
         "rss_bytes_after": 50065408
       }
     }
+  },
+  "small_graph": {
+    "baseline": {
+      "version": "1.0.2",
+      "mode": "graph",
+      "python": "3.12.4",
+      "platform": "Windows-11-10.0.26100-SP0",
+      "dimensions": [
+        320,
+        180
+      ],
+      "repeats": 3,
+      "cases": {
+        "10": {
+          "seconds_runs": [
+            0.13716780000049766,
+            0.1211527000004935,
+            0.1323404999993727
+          ],
+          "median_seconds": 0.1323404999993727,
+          "sha256": "aac92d09a2eeec99198b6d623dff7a50be7e678cd8c8dd72ffa4376daf739b48"
+        },
+        "100": {
+          "seconds_runs": [
+            1.007428599999912,
+            0.7953767999997581,
+            0.7946256000004723
+          ],
+          "median_seconds": 0.7953767999997581,
+          "sha256": "b20fb631dd4167c4293c7b44d69b8c42d22362df3b5114a36c06ec88939a41e6"
+        },
+        "1000": {
+          "seconds_runs": [
+            7.480687099999159,
+            7.39182190000065,
+            7.692935999999463
+          ],
+          "median_seconds": 7.480687099999159,
+          "sha256": "06ac3dda8770bc4f1d9b422391d7447f44d1df24ce46364aae63a027a792a1f1"
+        }
+      }
+    },
+    "current": {
+      "version": "1.1.0rc5",
+      "mode": "graph",
+      "python": "3.12.4",
+      "platform": "Windows-11-10.0.26100-SP0",
+      "dimensions": [
+        320,
+        180
+      ],
+      "repeats": 3,
+      "cases": {
+        "10": {
+          "seconds_runs": [
+            0.003653100000519771,
+            0.004153900001256261,
+            0.003154899997753091
+          ],
+          "median_seconds": 0.003653100000519771,
+          "sha256": "aac92d09a2eeec99198b6d623dff7a50be7e678cd8c8dd72ffa4376daf739b48"
+        },
+        "100": {
+          "seconds_runs": [
+            0.00926939999772003,
+            0.012857500001700828,
+            0.012527599999884842
+          ],
+          "median_seconds": 0.012527599999884842,
+          "sha256": "b20fb631dd4167c4293c7b44d69b8c42d22362df3b5114a36c06ec88939a41e6"
+        },
+        "1000": {
+          "seconds_runs": [
+            0.08106770000085817,
+            0.09856720000243513,
+            0.08611860000019078
+          ],
+          "median_seconds": 0.08611860000019078,
+          "sha256": "06ac3dda8770bc4f1d9b422391d7447f44d1df24ce46364aae63a027a792a1f1"
+        }
+      }
+    },
+    "scope": "320x180 render-only, 3 repeats, same Windows machine; equal frame SHA-256 for 10/100/1000 nodes"
+  },
+  "compatibility": {
+    "baseline": {
+      "version": "1.0.2",
+      "mode": "compat",
+      "python": "3.12.4",
+      "platform": "Windows-11-10.0.26100-SP0",
+      "ffmpeg": "ffmpeg version 2024-10-24-git-153a6dc8fa-full_build-www.gyan.dev Copyright (c) 2000-2024 the FFmpeg developers",
+      "dimensions": [
+        320,
+        180
+      ],
+      "repeats": 3,
+      "cases": {
+        "camera_clip": {
+          "seconds_runs": [
+            0.020440799999050796,
+            0.028875500000140164,
+            0.033837599999969825
+          ],
+          "median_seconds": 0.028875500000140164,
+          "sha256": "be73ad700a6d4c4e38017b0286b606fe9749371eccd8e027b6fdcfc283bc8aaa"
+        },
+        "text_blur_particles": {
+          "seconds_runs": [
+            0.03334340000037628,
+            0.04170290000001842,
+            0.03874869999890507
+          ],
+          "median_seconds": 0.03874869999890507,
+          "sha256": "427b352ea000b4b32a5713db3534c8530eaa38709b55090a84af536cbac2849d"
+        },
+        "deep_group": {
+          "seconds_runs": [
+            0.0993878000008408,
+            0.07693939999990107,
+            0.07923420000042825
+          ],
+          "median_seconds": 0.07923420000042825,
+          "sha256": "86b0faa775961837934dc8421f0c22d53751885058bfdac15421161c1f4e438a"
+        }
+      },
+      "transition_audio": {
+        "wall_seconds": 0.18120310000085738,
+        "verification": {
+          "width": 64,
+          "height": 48,
+          "avg_frame_rate": "10/1",
+          "nb_read_frames": "10",
+          "codec_name": "h264",
+          "pix_fmt": "yuv420p",
+          "seconds": 1.0,
+          "audio_streams": 1,
+          "decode": "ok"
+        }
+      }
+    },
+    "current": {
+      "version": "1.1.0rc5",
+      "mode": "compat",
+      "python": "3.12.4",
+      "platform": "Windows-11-10.0.26100-SP0",
+      "ffmpeg": "ffmpeg version 2024-10-24-git-153a6dc8fa-full_build-www.gyan.dev Copyright (c) 2000-2024 the FFmpeg developers",
+      "dimensions": [
+        320,
+        180
+      ],
+      "repeats": 3,
+      "cases": {
+        "camera_clip": {
+          "seconds_runs": [
+            0.02803969999877154,
+            0.02774940000017523,
+            0.025536699999065604
+          ],
+          "median_seconds": 0.02774940000017523,
+          "sha256": "be73ad700a6d4c4e38017b0286b606fe9749371eccd8e027b6fdcfc283bc8aaa"
+        },
+        "text_blur_particles": {
+          "seconds_runs": [
+            0.04193759999907343,
+            0.037629200000083074,
+            0.04561899999680463
+          ],
+          "median_seconds": 0.04193759999907343,
+          "sha256": "427b352ea000b4b32a5713db3534c8530eaa38709b55090a84af536cbac2849d"
+        },
+        "deep_group": {
+          "seconds_runs": [
+            0.03899449999880744,
+            0.03272110000034445,
+            0.02716810000129044
+          ],
+          "median_seconds": 0.03272110000034445,
+          "sha256": "86b0faa775961837934dc8421f0c22d53751885058bfdac15421161c1f4e438a"
+        }
+      },
+      "transition_audio": {
+        "wall_seconds": 0.13688539999930072,
+        "verification": {
+          "width": 64,
+          "height": 48,
+          "avg_frame_rate": "10/1",
+          "nb_read_frames": "10",
+          "codec_name": "h264",
+          "pix_fmt": "yuv420p",
+          "seconds": 1.0,
+          "audio_streams": 1,
+          "decode": "ok"
+        }
+      }
+    },
+    "scope": "Same installed-wheel workload, 320x180 render-only, 3 repeats; equal image hashes and full-decoded transition/audio export"
   }
 }

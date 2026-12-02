@@ -8,6 +8,7 @@ from pathlib import Path
 import runpy
 import sys
 from threading import BoundedSemaphore
+from time import perf_counter
 from urllib.parse import parse_qs, urlsplit
 
 from .timeline import Video
@@ -68,12 +69,15 @@ def _render(project,index,backend,force=False,overlay=False):
     if _VIDEO is None:
         return {'error':_ERROR or 'Project has not loaded'},None
     metadata={'frames':_VIDEO.frame_count,'fps':_VIDEO.fps,'width':_VIDEO.width,
-              'height':_VIDEO.height,'backend':backend,'error':_ERROR}
+              'height':_VIDEO.height,'backend':backend,'error':_ERROR,
+              'scenes':[{'name':scene.name,'start':start,'end':start+length-1}
+                        for scene,start,length in zip(_VIDEO.scenes,_VIDEO.starts,_VIDEO.lengths)]}
     if index is None: return metadata,None
     if not 0<=index<_VIDEO.frame_count:
         return {**metadata,'error':'Frame index out of range'},None
     key=(id(_VIDEO),index,backend,overlay)
     if key not in _CACHE:
+        started=perf_counter()
         try:
             image=_VIDEO.frame(index,backend=backend)
             if overlay:
@@ -113,12 +117,17 @@ def _render(project,index,backend,force=False,overlay=False):
                                 pen.ellipse((x-2,y-2,x+2,y+2),fill='#65E595')
             stream=BytesIO(); image.save(stream,format='PNG')
             payload=stream.getvalue()
+            metadata['render_ms']=round((perf_counter()-started)*1000,3)
+            metadata['cache_hit']=False
             if len(payload)>_CACHE_LIMIT: return metadata,payload
             _CACHE[key]=payload
             while sum(map(len,_CACHE.values()))>_CACHE_LIMIT:
                 _CACHE.pop(next(iter(_CACHE)))
         except Exception as error:
             return {**metadata,'error':f'{type(error).__name__}: {error}'},None
+    else:
+        metadata['render_ms']=0
+        metadata['cache_hit']=True
     return metadata,_CACHE[key]
 
 
@@ -128,26 +137,35 @@ img{width:100%;background:#111}button,input{margin:8px}#error{color:#ff9c9c;whit
 <h1>MotionKit2D Preview</h1><p id="info"></p><img id="frame" alt="Preview frame">
 <div><button id="play">Play</button><button id="prev">-1</button><button id="next">+1</button>
 <button id="reload">Reload</button><label><input id="overlay" type="checkbox">Bounds + anchors</label>
+<label>Scene <select id="scene"></select></label>
 <input id="seek" type="range" min="0" value="0"><span id="number"></span></div>
 <pre id="error"></pre><script>
-let n=0,meta=null,timer=null,request=0;
+let n=0,meta=null,timer=null,request=0,renderInfo='';
 async function update(force=false){let serial=++request;
  const r=await fetch('/frame?index='+n+(force?'&reload=1':'')+(document.querySelector('#overlay').checked?'&overlay=1':''));
  if(serial!==request)return;
  if(r.status===429){setTimeout(()=>{if(serial===request)update()},50);return}
  if(!r.ok){document.querySelector('#error').textContent=await r.text();return}
+ renderInfo=r.headers.get('X-Preview-Cache')==='yes'?'cached':
+   ('render '+r.headers.get('X-Render-Ms')+' ms');
  const url=URL.createObjectURL(await r.blob());let img=document.querySelector('#frame');
  img.onload=()=>URL.revokeObjectURL(url);img.src=url;
  await status();document.querySelector('#seek').value=n;document.querySelector('#number').textContent=n;}
 async function status(){meta=await(await fetch('/metadata')).json();
  document.querySelector('#seek').max=Math.max(0,meta.frames-1);
- document.querySelector('#info').textContent=meta.width+'x'+meta.height+' / '+meta.fps+' fps / '+meta.backend;
+ const select=document.querySelector('#scene');
+ if(select.options.length!==meta.scenes.length){select.replaceChildren(...meta.scenes.map((scene,i)=>
+   new Option(scene.name,i)))}
+ let selected=0;meta.scenes.forEach((scene,i)=>{if(scene.start<=n)selected=i});
+ select.value=String(selected);
+ document.querySelector('#info').textContent=meta.width+'x'+meta.height+' / timeline '+meta.fps+' fps / '+meta.backend+' / '+renderInfo;
  document.querySelector('#error').textContent=meta.error||'';}
 document.querySelector('#seek').oninput=e=>{n=+e.target.value;update()};
 document.querySelector('#prev').onclick=()=>{n=Math.max(0,n-1);update()};
 document.querySelector('#next').onclick=()=>{n=Math.min(meta.frames-1,n+1);update()};
 document.querySelector('#reload').onclick=()=>update(true);
 document.querySelector('#overlay').onchange=()=>update();
+document.querySelector('#scene').onchange=e=>{n=meta.scenes[+e.target.value].start;update()};
 document.querySelector('#play').onclick=e=>{if(timer){clearInterval(timer);timer=null;e.target.textContent='Play'}
  else{timer=setInterval(()=>{n=(n+1)%meta.frames;update()},1000/meta.fps);e.target.textContent='Pause'}};
 status().then(()=>update());</script></html>'''
@@ -163,6 +181,7 @@ def serve_preview(project,*,backend='cpu',port=0):
         class Handler(BaseHTTPRequestHandler):
             def do_GET(self):
                 url=urlsplit(self.path)
+                frame=None
                 if url.path=='/':
                     body=_HTML; kind='text/html; charset=utf-8'; code=200
                 elif url.path in {'/metadata','/frame'}:
@@ -183,6 +202,9 @@ def serve_preview(project,*,backend='cpu',port=0):
                 else:
                     body=b'Not found';kind='text/plain';code=404
                 self.send_response(code);self.send_header('Content-Type',kind)
+                if url.path=='/frame' and frame is not None:
+                    self.send_header('X-Render-Ms',str(metadata['render_ms']))
+                    self.send_header('X-Preview-Cache','yes' if metadata['cache_hit'] else 'no')
                 self.send_header('Content-Length',str(len(body)))
                 self.send_header('Cache-Control','no-store')
                 self.end_headers();self.wfile.write(body)

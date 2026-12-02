@@ -1,8 +1,8 @@
 include README.md pyproject.toml setup.cfg MANIFEST.in
 recursive-include docs *.md
-recursive-include verification *.txt *.json
+recursive-include verification *.txt *.json *.mp3
 recursive-include examples *.py *.json *.md
-include tools/acceptance.py tools/benchmark.py tools/check_distribution.py tools/check_repository.py tools/package_release.py tools/diagnose_playback.ps1
+include tools/acceptance.py tools/benchmark.py tools/check_distribution.py tools/check_repository.py tools/package_release.py tools/preview_browser_smoke.py tools/diagnose_playback.ps1
 include tests/test_acceleration.py tests/test_director.py tests/test_integration.py tests/test_interactions.py tests/test_motionkit.py tests/test_preview.py tests/test_rig_timeline_audio.py
 recursive-include src/motionkit2d *.py *.ttf LICENSE.txt
 prune .git

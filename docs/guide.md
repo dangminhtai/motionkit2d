@@ -45,15 +45,21 @@ hoặc graph không thể kiểm thì không đánh PASS cho kiểm đó. QC kh�
 
 ## Timed karaoke and alpha output
 
-`WordTiming(text, start, end)` uses seconds relative to `AnimatedText.start`.
-Pass reviewed intervals as `word_timings` to a karaoke `AnimatedText`, or load
-the JSON list with `load_word_timings(path)`. The words must match the text in
+`WordTiming(text, start, end, source='provided')` uses seconds relative to
+`AnimatedText.start`. Set `source='reviewed'` after manual checking; other
+labels are `provided`, `whisper`, `tts` and `estimated`. Pass intervals as
+`word_timings` to a karaoke `AnimatedText`, or load the JSON list with
+`load_word_timings(path)`. The words must match the text in
 order and the intervals cannot overlap. Without intervals, karaoke still uses
 the older estimated equal spacing; it is not word alignment.
 `WhisperWordAligner(model='base', language='vi').align(audio, transcript)` is an
 optional offline adapter using a locally available OpenAI Whisper model. It
 returns predicted word intervals only when recognized words match the supplied
-transcript; review the timing before publishing subtitles. Whisper's
+transcript; review the timing before publishing subtitles. The
+[Vietnamese audio sample](../verification/speech_vi.mp3) and
+[provider word boundaries](../verification/speech_vi.json) show the expected
+input format. They are TTS metadata, not manually audited phonetic boundaries.
+Whisper's
 `word_timestamps=True` is documented in its [transcribe implementation](https://github.com/openai/whisper/blob/main/whisper/transcribe.py).
 
 For transparent frames, construct `Video(..., alpha=True,
@@ -76,9 +82,16 @@ drawables from the same graph on GPU when nodes have full opacity and no clip
 or effect. The capability check happens before painting; unsupported frames
 use CPU raster/upload. Arbitrary Pillow callbacks still use CPU. Complex
 transitions composite frames read from the selected GPU backend.
+The export report distinguishes `gpu_native_scene_paints` from
+`gpu_raster_scene_uploads`; `gpu_scene_fallback` names the CPU upload path when
+used. A configured native graph may still upload a frame if its content needs
+clip, opacity, text or effects. `examples/integrated.py` exercises that path.
 
 `python -m motionkit2d project.py --preview` serves a browser preview on
-`127.0.0.1` with play, frame seek, bounds/anchor overlay and manual reload. The project runs in a
+`127.0.0.1` with play, frame seek, scene selection, bounds/anchor overlay and
+manual reload. The page displays the selected backend, actual rendered frame
+size, timeline fps, per-frame render time and cache hits. CSS may scale the
+image in the browser; the server renders at the video's full resolution. The project runs in a
 separate worker process. When a reload has a syntax error, the last valid
 project remains available and the error appears in the preview. File changes
 to the project trigger reload. Python projects can declare
@@ -107,6 +120,11 @@ Các sự kiện kiểm tra tiếp xúc và transform liên tục; vị trí/vel
 world transform của người đang giữ. Sampling theo thời gian độc lập thứ tự frame.
 `approach(actor, path)` dùng `Character.move_to` và `MotionPath` có sẵn. Xem
 `examples/interactions.py` để chạy ba tình huống đầy đủ.
+`examples/integrated.py` kết hợp camera, tương tác prop, karaoke có timestamp,
+preview và export trong cùng một `VIDEO`.
+`Attachment(..., preserve_world=True)` giữ scale/rotation/flip của prop tại
+thời điểm gắn rồi theo transform của target; mặc định cũ vẫn dùng transform
+tương đối của child.
 
 ## Animation / particles / physics
 

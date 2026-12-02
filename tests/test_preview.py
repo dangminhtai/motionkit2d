@@ -3,13 +3,75 @@ from pathlib import Path
 import os
 import sys
 import tempfile
+import threading
 import unittest
+import urllib.request
 from unittest.mock import patch
 
-from motionkit2d.preview import _render
+from motionkit2d.preview import _render, serve_preview, ThreadingHTTPServer
 
 
 class PreviewTests(unittest.TestCase):
+    def test_busy_preview_returns_429_without_handler_error(self):
+        with tempfile.TemporaryDirectory() as directory:
+            project=Path(directory)/'busy_project.py'
+            project.write_text('from motionkit2d import Video,Scene\n'
+                               "VIDEO=Video([Scene('x',1,lambda im,f:None)],"
+                               'width=8,height=8,fps=1)\n',encoding='utf-8')
+            ready=threading.Event();holder={}
+            def capture(*args,**kwargs):
+                server=ThreadingHTTPServer(*args,**kwargs)
+                holder['server']=server;ready.set()
+                return server
+            with patch('motionkit2d.preview.ThreadingHTTPServer',side_effect=capture), \
+                 patch('motionkit2d.preview.BoundedSemaphore') as semaphore:
+                semaphore.return_value.acquire.return_value=False
+                thread=threading.Thread(target=serve_preview,args=(project,),daemon=True)
+                thread.start();self.assertTrue(ready.wait(10))
+                server=holder['server']
+                try:
+                    with self.assertRaises(urllib.error.HTTPError) as error:
+                        urllib.request.urlopen(f'http://127.0.0.1:{server.server_port}/frame?index=0',timeout=10)
+                    self.assertEqual(error.exception.code,429)
+                finally:
+                    server.shutdown();thread.join(10)
+                self.assertFalse(thread.is_alive())
+
+    def test_loopback_http_preview_serves_metadata_frame_and_ui(self):
+        with tempfile.TemporaryDirectory() as directory:
+            project=Path(directory)/'http_project.py'
+            project.write_text('from motionkit2d import Video,Scene\n'
+                               "VIDEO=Video([Scene('x',1,lambda im,f:im.paste('red',(0,0,*im.size)))],"
+                               'width=32,height=32,fps=1)\n',encoding='utf-8')
+            ready=threading.Event();holder={};failures=[]
+            def capture(*args,**kwargs):
+                server=ThreadingHTTPServer(*args,**kwargs)
+                holder['server']=server;ready.set()
+                return server
+            def serve():
+                try: serve_preview(project,backend='cpu')
+                except Exception as error: failures.append(error)
+            with patch('motionkit2d.preview.ThreadingHTTPServer',side_effect=capture):
+                thread=threading.Thread(target=serve,daemon=True)
+                thread.start()
+                self.assertTrue(ready.wait(10))
+                server=holder['server']
+                try:
+                    base=f'http://127.0.0.1:{server.server_port}'
+                    with urllib.request.urlopen(base+'/metadata',timeout=10) as response:
+                        data=response.read()
+                        self.assertIn(b'"frames": 1',data)
+                        self.assertIn(b'"scenes":',data)
+                    with urllib.request.urlopen(base+'/frame?index=0',timeout=10) as response:
+                        self.assertIsNotNone(response.headers.get('X-Render-Ms'))
+                        self.assertTrue(response.read().startswith(b'\x89PNG\r\n\x1a\n'))
+                    with urllib.request.urlopen(base+'/',timeout=10) as response:
+                        self.assertIn(b'Bounds + anchors',response.read())
+                finally:
+                    server.shutdown();thread.join(10)
+                self.assertFalse(thread.is_alive())
+                self.assertEqual(failures,[])
+
     def test_anchor_overlay_marks_prop_anchor(self):
         from io import BytesIO
         from PIL import Image
