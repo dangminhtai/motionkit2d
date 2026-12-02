@@ -7,6 +7,34 @@ from motionkit2d.preview import _render
 
 
 class PreviewTests(unittest.TestCase):
+    def test_anchor_overlay_marks_prop_anchor(self):
+        from io import BytesIO
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as directory:
+            project=Path(directory)/'anchors.py'
+            project.write_text('from motionkit2d import Asset,Prop,Transform,Video,Scene,SceneGraph,Node\n'
+                               "asset=Asset('dot',(10,10),{'grip':(5,5)},lambda image:None)\n"
+                               "VIDEO=Video([Scene('x',1,SceneGraph([Node('prop',Prop(asset,transform=Transform(10,10)))]))],"
+                               'width=32,height=32,fps=1)\n',encoding='utf-8')
+            _,plain=_render(str(project),0,'cpu',True)
+            _,marked=_render(str(project),0,'cpu',False,True)
+            self.assertNotEqual(Image.open(BytesIO(plain)).getpixel((15,15)),
+                                Image.open(BytesIO(marked)).getpixel((15,15)))
+
+    def test_imported_project_module_reloads_after_edit(self):
+        with tempfile.TemporaryDirectory() as directory:
+            project=Path(directory)/'project.py'
+            helper=Path(directory)/'preview_helper_colors.py'
+            project.write_text('from motionkit2d import Video, Scene\n'
+                               'from preview_helper_colors import COLOR\n'
+                               "VIDEO=Video([Scene('x',1,lambda im,f:im.paste(COLOR,(0,0,*im.size)))],"
+                               'width=32,height=32,fps=1)\n',encoding='utf-8')
+            helper.write_text("COLOR='red'\n",encoding='utf-8')
+            _,first=_render(str(project),0,'cpu',True)
+            helper.write_text("COLOR='blue'\n",encoding='utf-8')
+            _,updated=_render(str(project),0,'cpu')
+            self.assertNotEqual(first,updated)
+
     def test_declared_asset_change_invalidates_cached_frame(self):
         with tempfile.TemporaryDirectory() as directory:
             project=Path(directory)/'asset_project.py'

@@ -17,11 +17,13 @@ _SIGNATURE=None
 _ERROR=None
 _CACHE={}
 _ASSETS=()
+_MODULES={}
+_CACHE_LIMIT=64*1024*1024
 
 
 def _render(project,index,backend,force=False,overlay=False):
-    global _VIDEO,_SIGNATURE,_ERROR,_CACHE,_ASSETS
-    path=Path(project)
+    global _VIDEO,_SIGNATURE,_ERROR,_CACHE,_ASSETS,_MODULES
+    path=Path(project).resolve()
     def signature():
         result=[]
         for item in (path,*_ASSETS):
@@ -37,15 +39,25 @@ def _render(project,index,backend,force=False,overlay=False):
                 candidate=load_manifest(path)
                 assets=()
             else:
+                for name in _MODULES:
+                    sys.modules.pop(name,None)
+                before=set(sys.modules)
                 sys.path.insert(0,str(path.parent))
                 try: result=runpy.run_path(str(path))
                 finally: sys.path.pop(0)
                 candidate=result.get('VIDEO')
-                assets=tuple((path.parent/entry).resolve() for entry in result.get('PREVIEW_ASSETS',()))
+                modules={}
+                for name in set(sys.modules)-before:
+                    source=getattr(sys.modules[name],'__file__',None)
+                    if source:
+                        source=Path(source).resolve()
+                        if source.is_relative_to(path.parent): modules[name]=source
+                assets=tuple((path.parent/entry).resolve() for entry in result.get('PREVIEW_ASSETS',()))+tuple(modules.values())
             if not isinstance(candidate,Video):
                 raise ValueError('Project must expose VIDEO = Video(...)')
             _VIDEO=candidate
             _ASSETS=assets
+            if path.suffix.lower()!='.json': _MODULES=modules
             _CACHE.clear()
             _ERROR=None
         except Exception as error:
@@ -73,6 +85,8 @@ def _render(project,index,backend,force=False,overlay=False):
                     camera=sample(graph.camera,t)
                     view=camera.transform(_VIDEO.width,_VIDEO.height) if camera else Transform()
                     pen=ImageDraw.Draw(image)
+                    from .rig import Character, Prop, Attachment
+                    from .interactions import Choreography
                     for node in graph.nodes.values():
                         bounds=graph.world_bounds(node.id,t)
                         if bounds is None: continue
@@ -83,9 +97,24 @@ def _render(project,index,backend,force=False,overlay=False):
                         pen.line(points+[points[0]],fill='#FF405D',width=1)
                         x,y=tr.point(bounds.anchor(.5,.5))
                         pen.ellipse((x-2,y-2,x+2,y+2),outline='#65E595')
+                        content=node.content
+                        if isinstance(content,Character):
+                            names=tuple(sample(content.pose,t).joints)
+                        else:
+                            prop=(content.child if isinstance(content,Attachment) else
+                                  content.prop if isinstance(content,Choreography) else content)
+                            names=tuple(prop.asset.anchors) if isinstance(prop,Prop) else ()
+                        if names:
+                            bound=graph.bind(node.id)
+                            for name in names:
+                                x,y=tr.point(bound.anchor(name,t))
+                                pen.ellipse((x-2,y-2,x+2,y+2),fill='#65E595')
             stream=BytesIO(); image.save(stream,format='PNG')
-            _CACHE[key]=stream.getvalue()
-            if len(_CACHE)>8: _CACHE.pop(next(iter(_CACHE)))
+            payload=stream.getvalue()
+            if len(payload)>_CACHE_LIMIT: return metadata,payload
+            _CACHE[key]=payload
+            while sum(map(len,_CACHE.values()))>_CACHE_LIMIT:
+                _CACHE.pop(next(iter(_CACHE)))
         except Exception as error:
             return {**metadata,'error':f'{type(error).__name__}: {error}'},None
     return metadata,_CACHE[key]
@@ -96,7 +125,7 @@ _HTML=b'''<!doctype html><html lang="en"><meta charset="utf-8"><title>MotionKit2
 img{width:100%;background:#111}button,input{margin:8px}#error{color:#ff9c9c;white-space:pre-wrap}</style>
 <h1>MotionKit2D Preview</h1><p id="info"></p><img id="frame" alt="Preview frame">
 <div><button id="play">Play</button><button id="prev">-1</button><button id="next">+1</button>
-<button id="reload">Reload</button><label><input id="overlay" type="checkbox">Bounds</label>
+<button id="reload">Reload</button><label><input id="overlay" type="checkbox">Bounds + anchors</label>
 <input id="seek" type="range" min="0" value="0"><span id="number"></span></div>
 <pre id="error"></pre><script>
 let n=0,meta=null,timer=null,request=0;
