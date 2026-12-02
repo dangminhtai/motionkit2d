@@ -7,7 +7,7 @@ import platform
 from statistics import median
 from time import perf_counter
 
-from motionkit2d import __version__, Scene, Video, Node, SceneGraph, Character, Transform, gpu_info
+from motionkit2d import __version__, Scene, Video, Node, SceneGraph, Character, Transform, Rect, draw, gpu_info
 from motionkit2d.gpu import GPUFrames
 
 
@@ -28,6 +28,26 @@ def frame_benchmark():
     if report['gpu_info']['available']:
         with GPUFrames(video) as gpu: report['gpu_upload']=measure(gpu.frame)
     return report
+
+
+def graph_benchmark():
+    """Measure dense bounded nodes independently of encoding."""
+    def paint(image,frame):
+        draw.rect(draw.draw(image),0,0,4,4,0,'#FFFFFF')
+    cases={}
+    for count in (10,100,1000):
+        nodes=[Node(str(i),paint,transform=Transform((i*17)%316,(i*23)%176),
+                    bounds=Rect(0,0,4,4)) for i in range(count)]
+        video=Video([Scene('nodes',1,SceneGraph(nodes))],width=320,height=180,fps=1)
+        video.frame(0)
+        runs=[]; digest=None
+        for _ in range(3):
+            start=perf_counter(); image=video.frame(0)
+            runs.append(perf_counter()-start)
+            digest=hashlib.sha256(image.tobytes()).hexdigest()
+        cases[str(count)]={'seconds_runs':runs,'median_seconds':median(runs),'sha256':digest}
+    return {'version':__version__,'mode':'graph','python':platform.python_version(),
+            'platform':platform.platform(),'dimensions':[320,180],'repeats':3,'cases':cases}
 
 
 def export_benchmark(project,output):
@@ -54,11 +74,12 @@ def export_benchmark(project,output):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--mode',choices=('frames','export'),default='frames')
+    parser.add_argument('--mode',choices=('frames','graph','export'),default='frames')
     parser.add_argument('--project',type=Path,default=Path('examples/gpu_showcase.py'))
     parser.add_argument('--output',type=Path,default=Path('output/benchmark.json'))
     args=parser.parse_args()
-    report=frame_benchmark() if args.mode=='frames' else export_benchmark(args.project,args.output.parent/'benchmark-media')
+    report=(frame_benchmark() if args.mode=='frames' else graph_benchmark() if args.mode=='graph'
+            else export_benchmark(args.project,args.output.parent/'benchmark-media'))
     args.output.parent.mkdir(parents=True,exist_ok=True)
     args.output.write_bytes((json.dumps(report,indent=2)+'\n').encode('utf-8'))
     print(json.dumps(report,indent=2))

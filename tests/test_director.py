@@ -142,6 +142,17 @@ class SceneGraphTests(unittest.TestCase):
         self.assertEqual(image.getpixel((55,50)),(255,255,255))
         self.assertEqual(image.getpixel((65,50)),(0,0,0))
 
+    def test_bounded_painter_matches_unbounded_visible_pixels(self):
+        def paint(image,frame):
+            draw.rect(draw.draw(image),150,40,20,20,0,'#FFFFFF')
+        def frame(bounds):
+            graph=SceneGraph([Node('box',paint,transform=Transform(-100,0),bounds=bounds)])
+            return Video([Scene('bounds',1,graph)],width=100,height=100,fps=1,
+                         background='#000000').frame(0)
+        bounded=frame(Rect(150,40,20,20)); unbounded=frame(None)
+        for point in ((45,50),(55,50),(65,50),(75,50)):
+            self.assertEqual(bounded.getpixel(point),unbounded.getpixel(point))
+
     def test_transform_composition_inverse_with_reflection(self):
         for flip in (False,True):
             parent=Transform(30,90,1.7,30,flip); child=Transform(-20,10,.7,-20,True)

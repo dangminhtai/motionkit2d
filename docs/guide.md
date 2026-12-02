@@ -13,6 +13,9 @@
   được vẽ trực tiếp bằng transform cuối. Callback thao tác Pillow trực tiếp
   (`ImageDraw`, đọc pixel, filter hoặc phụ thuộc `image.size`) chưa có hợp đồng
   tọa độ local mới; chuyển sang helper hoặc drawable có bounds khi cần tránh clipping.
+  `Node.bounds` trên leaf dùng helper là vùng nội dung local đáng tin cậy; renderer
+  chỉ raster/composite phần bounds cắt viewport, nới 2 design pixel. Nội dung
+  nằm ngoài bounds có thể bị cắt, nên bounds phải bao đủ cả nét vẽ.
 - Manifest runtime giữ schema_version **1** (integer); engine v1 không đổi schema lên 1.0.
   API JSON version độc lập package version. Unknown field/cycle/NaN bị reject.
 - Trong series 1.x giữ tên và positional arguments hiện hữu. Thay đổi breaking cần

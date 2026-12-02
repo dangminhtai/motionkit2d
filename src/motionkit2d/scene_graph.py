@@ -23,22 +23,36 @@ def inverse_point(transform,point):
     return ((d*dx-c*dy)/det,(-b*dx+a*dy)/det)
 
 
-def transformed(image,transform,target_size=None):
-    origin=inverse_point(transform,(0,0))
-    x=inverse_point(transform,(1,0)); y=inverse_point(transform,(0,1))
+def transformed(image,transform,target_size=None,output_xy=(0,0)):
+    sx,sy=(v/draw.S for v in output_xy)
+    origin=inverse_point(transform,(sx,sy))
+    x=inverse_point(transform,(sx+1,sy)); y=inverse_point(transform,(sx,sy+1))
     matrix=(x[0]-origin[0],y[0]-origin[0],origin[0]*draw.S,
             x[1]-origin[1],y[1]-origin[1],origin[1]*draw.S)
     return image.convert('RGBa').transform(target_size or image.size,Image.Transform.AFFINE,matrix,
         resample=Image.Resampling.BICUBIC).convert('RGBA')
 
 
-def local_view(transform, size):
+def screen_region(transform,bounds,size):
+    points=[transform.point(bounds.anchor(u,v)) for u,v in ((0,0),(1,0),(0,1),(1,1))]
+    left=max(0,floor(min(x for x,y in points)*draw.S)-4)
+    top=max(0,floor(min(y for x,y in points)*draw.S)-4)
+    right=min(size[0],ceil(max(x for x,y in points)*draw.S)+4)
+    bottom=min(size[1],ceil(max(y for x,y in points)*draw.S)+4)
+    return (left,top,right,bottom) if right>left and bottom>top else None
+
+
+def local_view(transform, size, bounds=None):
     """Visible viewport in a painter's local design coordinates."""
     corners=(inverse_point(transform,(x,y)) for x in (0,size[0]/draw.S)
              for y in (0,size[1]/draw.S))
     points=tuple(corners)
     left=floor(min(x for x,y in points)); top=floor(min(y for x,y in points))
     right=ceil(max(x for x,y in points)); bottom=ceil(max(y for x,y in points))
+    if bounds is not None:
+        left=max(left,floor(bounds.x)-2); top=max(top,floor(bounds.y)-2)
+        right=min(right,ceil(bounds.x+bounds.width)+2)
+        bottom=min(bottom,ceil(bounds.y+bounds.height)+2)
     dimensions=(max(1,(right-left)*draw.S),max(1,(bottom-top)*draw.S))
     if dimensions[0]*dimensions[1]>64_000_000:
         raise ValueError('Visible local painter area exceeds 64 million pixels')
@@ -130,12 +144,20 @@ class SceneGraph:
             if hasattr(node.content,'world_transform'):
                 node.content.draw(art,frame.t,transform=compose(tr,node.content.world_transform(frame.t)))
             else:
-                origin,dimensions=local_view(tr,image.size)
+                region=screen_region(tr,node.bounds,image.size) if direct and node.bounds else None
+                if direct and node.bounds and region is None: return
+                origin,dimensions=local_view(tr,image.size,node.bounds if region else None)
                 local=Image.new('RGBA',dimensions)
                 local._motionkit_origin=origin
                 if hasattr(node.content,'draw'): node.content.draw(local,frame.t)
                 else: node.content(local,frame)
-                draw.paste(art,transformed(local,compose(tr,Transform(*origin)),image.size))
+                if region:
+                    left,top,right,bottom=region
+                    warped=transformed(local,compose(tr,Transform(*origin)),
+                                       (right-left,bottom-top),(left,top))
+                    draw.paste(art,warped,(left,top))
+                else:
+                    draw.paste(art,transformed(local,compose(tr,Transform(*origin)),image.size))
         for child in children[node.id]: self._render(child,art,frame,tr,children)
         if node.clip:
             b=node.clip
