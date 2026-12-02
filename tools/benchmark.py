@@ -115,8 +115,10 @@ def matrix_benchmark(*,include_demo=True,include_long=True,max_nodes=1000):
         import psutil
         process=psutil.Process()
         rss=lambda:process.memory_info().rss
+        memory_sampler=f'psutil {psutil.__version__}'
     except ImportError:
         rss=lambda:None
+        memory_sampler='unavailable'
     cases={}
     def paint(image,frame):
         draw.rect(draw.draw(image),0,0,4,4,0,'#FFFFFF')
@@ -155,18 +157,34 @@ def matrix_benchmark(*,include_demo=True,include_long=True,max_nodes=1000):
         details['rss_bytes_after']=rss()
     long_details=None
     if include_long:
+        from threading import Event, Thread
         long_graph=SceneGraph([Node(str(i),paint,transform=Transform(20+i*22,30+i*9),
                                     bounds=Rect(0,0,4,4)) for i in range(10)])
         long_video=Video([Scene('long',60,long_graph)],width=320,height=180,fps=24)
         long_details={};long_path=Path('output/benchmark-media/long.mp4')
-        before=rss();start=perf_counter()
-        render(long_video,long_path,backend='cpu',encoder='cpu',workers=1,report=long_details)
-        long_details['verification']=verify(long_video,long_path)
+        before=rss();peak=[before];stop=Event();monitor=None
+        if before is not None:
+            def sample_rss():
+                while not stop.wait(.01):
+                    value=rss()
+                    if value is not None: peak[0]=max(peak[0],value)
+            monitor=Thread(target=sample_rss,daemon=True)
+            monitor.start()
+        start=perf_counter()
+        try:
+            render(long_video,long_path,backend='cpu',encoder='cpu',workers=1,report=long_details)
+            long_details['verification']=verify(long_video,long_path)
+        finally:
+            stop.set()
+            if monitor is not None: monitor.join()
         long_details['wall_seconds']=perf_counter()-start
         long_details['rss_bytes_before']=before
         long_details['rss_bytes_after']=rss()
+        long_details['rss_bytes_peak_observed']=peak[0]
+        long_details['rss_sample_interval_ms']=10 if monitor is not None else None
     return {'version':__version__,'mode':'matrix','python':platform.python_version(),
-            'platform':platform.platform(),'repeats':3,'cases':cases,'export':details,
+            'platform':platform.platform(),'repeats':3,'memory_sampler':memory_sampler,
+            'cases':cases,'export':details,
             'long_export':long_details}
 
 

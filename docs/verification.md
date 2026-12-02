@@ -8,7 +8,9 @@ The repository keeps one current set of evidence:
 - [Acceptance report](../verification/report.json): package version, test count,
   preflight, full media decode, QC findings and evidence checksums.
 - [Benchmark](../verification/benchmark.json): 320×180 before/after graph data,
-  720p/1080p render-only timings, decoded exports and the recorded environment.
+  720p/1080p render-only timings, decoded exports, observed peak RSS on the
+  60-second export and the recorded environment. The peak was sampled every
+  10 ms with psutil 6.0.0; it is a sampled maximum, not an exact OS high-water mark.
 - [Vietnamese speech sample](../verification/speech_vi.mp3) and
   [word boundaries](../verification/speech_vi.json): `vi-VN-HoaiMyNeural` speech
   generated with edge-tts 7.4.2. The provider marks `Xin` at 0.125–0.375s,
@@ -32,7 +34,8 @@ For an optional browser check, install Playwright and its Chromium browser,
 then run `python tools/preview_browser_smoke.py`. This checks play, seek,
 scene selection, overlays, syntax-error recovery and shutdown. It ran on
 Windows 11 with Chromium 140; CI runs the loopback HTTP test on all supported
-OS jobs but does not install a browser.
+OS jobs but does not install a browser. The [release-candidate CI run](https://github.com/dangminhtai/motionkit2d/actions/runs/46909933711)
+passed the build and all six Windows/Ubuntu/macOS × Python 3.10/3.12 jobs.
 
 The default acceptance runs the full unittest suite, renders the animation demo,
 checks full decode and QC, and validates the JSON example. It also exports
