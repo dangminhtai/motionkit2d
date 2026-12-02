@@ -131,6 +131,17 @@ class SceneGraphTests(unittest.TestCase):
                             background='#000000').frame(0)
                 self.assertEqual(image.getpixel(point),(255,255,255))
 
+    def test_local_helper_painter_clip_after_translation(self):
+        def paint(image, frame):
+            draw.rect(draw.draw(image),150,40,20,20,0,'#FFFFFF')
+
+        graph=SceneGraph([Node('box',paint,transform=Transform(-100,0),
+                               clip=Rect(150,40,10,20))])
+        image=Video([Scene('clip',1,graph)],width=100,height=100,fps=1,
+                    background='#000000').frame(0)
+        self.assertEqual(image.getpixel((55,50)),(255,255,255))
+        self.assertEqual(image.getpixel((65,50)),(0,0,0))
+
     def test_transform_composition_inverse_with_reflection(self):
         for flip in (False,True):
             parent=Transform(30,90,1.7,30,flip); child=Transform(-20,10,.7,-20,True)
