@@ -1,5 +1,5 @@
 {
-  "version": "1.1.0rc1",
+  "version": "1.1.0rc2",
   "package_path": "<installed-wheel>/motionkit2d/__init__.py",
   "environment": {
     "python": "3.12.4",
@@ -14,7 +14,7 @@
   "test_sources_encoding": "UTF-8/LF",
   "test_sources_sha256": {
     "test_acceleration.py": "6289bdeae6127d2122ba746667b5cd491896d7ef110d63bfd9566b325f8840e2",
-    "test_director.py": "6d9555b71867c2293cb95d149a85d6f910c706f9cd5a473ef47b3ecab321f3d0",
+    "test_director.py": "592cfdfa758c2ebf2d06fcbc3e9c5b4586304d5582e233af0314c6694295622c",
     "test_integration.py": "af56a35125d28cf777fa0153468f97288a812abd9fb96ab4361c3482f0409281",
     "test_interactions.py": "ea753f38c6daad1d3457d46b5eef017ab6e74e77dc1e08c1ede0fb318b8a62ef",
     "test_motionkit.py": "e8783023633303202adb3c19a0ea2dfcc218273520c89de2059577ea40d9119b",
@@ -23,7 +23,7 @@
   },
   "tests": {
     "status": "PASS",
-    "count": 83,
+    "count": 85,
     "skips_reported": 0
   },
   "preflight": {
@@ -190,7 +190,7 @@
     }
   },
   "evidence_sha256": {
-    "tests.txt": "8d4ae4b4c1e493bdd5999675e7d1eed2755b63f66e64f22bdfcf7937c52731ee",
-    "benchmark.json": "97c6a106f8d7cbd19c8116a59be39a54c27ee4fc97256a22bcc462682b9574c1"
+    "tests.txt": "eaf70ea30ae2ed8a8b97229ecce705b40f80c1552a63ac1843d5b9bb84d7b5f1",
+    "benchmark.json": "c3cbbd8b0bc1a174c16328decb6e9c67a088fb077ddccd0972a262bd48220c43"
   }
 }

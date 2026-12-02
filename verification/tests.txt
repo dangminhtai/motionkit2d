@@ -34,10 +34,12 @@ test_camera_coordinate_roundtrip_and_framing (test_director.SceneGraphTests.test
 test_camera_leaves_hud_still_and_world_moves (test_director.SceneGraphTests.test_camera_leaves_hud_still_and_world_moves) ... ok
 test_character_negative_local_coordinates_survive_node_transform (test_director.SceneGraphTests.test_character_negative_local_coordinates_survive_node_transform) ... ok
 test_deep_group_chain_renders_without_full_surface_per_group (test_director.SceneGraphTests.test_deep_group_chain_renders_without_full_surface_per_group) ... ok
+test_explicit_legacy_pillow_callback_keeps_viewport_image_contract (test_director.SceneGraphTests.test_explicit_legacy_pillow_callback_keeps_viewport_image_contract) ... ok
 test_group_opacity_applies_once_with_transparent_output (test_director.SceneGraphTests.test_group_opacity_applies_once_with_transparent_output) ... ok
 test_hierarchy_group_opacity_z_order_and_clip (test_director.SceneGraphTests.test_hierarchy_group_opacity_z_order_and_clip) ... ok
 test_inferred_bounds_include_pose_and_intrinsic_transform (test_director.SceneGraphTests.test_inferred_bounds_include_pose_and_intrinsic_transform) ... ok
 test_invalid_graph_rejected (test_director.SceneGraphTests.test_invalid_graph_rejected) ... ok
+test_local_helper_painter_camera_zoom_and_rotation (test_director.SceneGraphTests.test_local_helper_painter_camera_zoom_and_rotation) ... ok
 test_local_helper_painter_clip_after_translation (test_director.SceneGraphTests.test_local_helper_painter_clip_after_translation) ... ok
 test_local_helper_painter_flip_scale_and_rotation (test_director.SceneGraphTests.test_local_helper_painter_flip_scale_and_rotation) ... ok
 test_local_helper_painter_negative_coordinates_and_parent (test_director.SceneGraphTests.test_local_helper_painter_negative_coordinates_and_parent) ... ok
@@ -83,6 +85,6 @@ test_no_triple_overlap (test_rig_timeline_audio.TimelineLayoutTests.test_no_trip
 test_vietnamese_wrapping_and_bounds (test_rig_timeline_audio.TimelineLayoutTests.test_vietnamese_wrapping_and_bounds) ... ok
 
 ----------------------------------------------------------------------
-Ran 83 tests in 16.534s
+Ran 85 tests in 16.409s
 
 OK
