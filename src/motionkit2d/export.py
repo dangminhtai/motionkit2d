@@ -46,6 +46,10 @@ def render(video, path, *, crf=18, audio=None, progress=None, backend='auto',
     """
     started=perf_counter()
     path=Path(path)
+    if video.alpha:
+        raise ValueError('MP4/H.264 cannot preserve alpha; use save_png_sequence')
+    if video.width%2 or video.height%2:
+        raise ValueError('MP4/yuv420p requires even dimensions')
     if path.suffix.lower()!='.mp4':
         raise ValueError('H.264 output must have an .mp4 extension')
     if not 0<=crf<=51:
@@ -116,13 +120,76 @@ def render(video, path, *, crf=18, audio=None, progress=None, backend='auto',
         if gpu is not None: gpu.close()
 
 
+def save_png_sequence(video,path):
+    """Write all frames as numbered PNGs; retain RGBA when video.alpha is true."""
+    path=Path(path)
+    path.parent.mkdir(parents=True,exist_ok=True)
+    if path.exists(): raise FileExistsError(path)
+    draft=Path(tempfile.mkdtemp(prefix='.motionkit-frames-',dir=path.parent))
+    try:
+        digits=max(4,len(str(video.frame_count-1)))
+        for index in range(video.frame_count):
+            video.frame(index).save(draft/f'{index:0{digits}d}.png',format='PNG')
+        draft.replace(path)
+    finally:
+        if draft.exists(): shutil.rmtree(draft)
+    return path
+
+
+def render_alpha(video,path):
+    """Encode RGBA frames as VP9 WebM; requires an alpha-capable VP9 decoder."""
+    path=Path(path)
+    if not video.alpha or path.suffix.lower()!='.webm':
+        raise ValueError('VP9 alpha requires Video(alpha=True) and a .webm path')
+    if video.width%2 or video.height%2:
+        raise ValueError('VP9/yuva420p requires even dimensions')
+    if video.audio:
+        raise ValueError('VP9 alpha audio mixing is not implemented')
+    path.parent.mkdir(parents=True,exist_ok=True)
+    ffmpeg=_binary('ffmpeg')
+    command=[ffmpeg,'-hide_banner','-loglevel','error','-y','-f','rawvideo',
+             '-pix_fmt','rgba','-s',f'{video.width}x{video.height}',
+             '-r',str(video.fps),'-i','pipe:0','-an','-c:v','libvpx-vp9',
+             '-pix_fmt','yuva420p','-auto-alt-ref','0','-b:v','0',
+             '-crf','18','-f','webm']
+    return _stream(video,path,command,
+                   (video.frame(i).tobytes() for i in range(video.frame_count)),
+                   None,None,None,perf_counter())
+
+
+def verify_alpha(video,path,*,tolerance=8):
+    """Decode every VP9 frame with libvpx and compare its alpha to the source."""
+    import numpy as np
+    if not video.alpha: raise ValueError('Alpha verification requires Video(alpha=True)')
+    info=json.loads(subprocess.check_output([_binary('ffprobe'),'-v','error',
+        '-count_frames','-show_streams','-of','json',str(path)]))
+    tracks=info['streams']
+    if len(tracks)!=1 or tracks[0].get('codec_name')!='vp9' or tracks[0].get('nb_read_frames')!=str(video.frame_count):
+        raise ValueError('Unexpected VP9 stream or frame count')
+    command=[_binary('ffmpeg'),'-v','error','-xerror','-c:v','libvpx-vp9',
+             '-i',str(path),'-f','rawvideo','-pix_fmt','rgba','pipe:1']
+    size=video.width*video.height*4
+    with subprocess.Popen(command,stdout=subprocess.PIPE,stderr=subprocess.PIPE) as decoder:
+        for index in range(video.frame_count):
+            data=decoder.stdout.read(size)
+            if len(data)!=size:
+                decoder.kill(); raise ValueError(f'VP9 alpha decode stopped at frame {index}')
+            observed=np.frombuffer(data,dtype=np.uint8).reshape(-1,4)[:,3].astype(np.int16)
+            expected=np.asarray(video.frame(index),dtype=np.uint8).reshape(-1,4)[:,3].astype(np.int16)
+            if np.max(np.abs(observed-expected))>tolerance:
+                decoder.kill(); raise ValueError(f'VP9 alpha differs at frame {index}')
+        if decoder.stdout.read(1) or decoder.wait()!=0:
+            raise ValueError('Unexpected VP9 decode output')
+    return {'codec':'vp9','frames':video.frame_count,'alpha_decode':'ok','tolerance':tolerance}
+
+
 def _stream(video,path,cmd,frames,gpu,progress,report,started):
     # A Windows TemporaryDirectory has a private DACL. Moving its child to the
     # output folder preserves that DACL, making the result unreadable to the
     # desktop user when encoding under a different (e.g. sandbox) account.
     # Create the staging file directly in the destination so it inherits the
     # same permissions as ordinary files there; retain atomic publication.
-    draft=path.parent/f'.motionkit-{uuid4().hex}.mp4'
+    draft=path.parent/f'.motionkit-{uuid4().hex}{path.suffix}'
     with draft.open('xb'):
         pass
     try:

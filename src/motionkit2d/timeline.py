@@ -61,12 +61,12 @@ class Transition:
         if self.kind=='crossfade':
             return Image.blend(previous,current,amount)
         if self.kind=='dip':
-            solid=Image.new('RGB',previous.size,self.color)
+            solid=Image.new(previous.mode,previous.size,self.color)
             if amount<.5:
                 return Image.blend(previous,solid,2*amount)
             return Image.blend(solid,current,2*amount-1)
         shift=round(previous.width*amount)
-        result=Image.new('RGB',previous.size)
+        result=Image.new(previous.mode,previous.size)
         result.paste(previous,(-shift,0))
         result.paste(current,(previous.width-shift,0))
         return result
@@ -88,14 +88,13 @@ class Scene:
 class Video:
     """An ordered list of scene callbacks. Dimensions are design pixels."""
 
-    def __init__(self, scenes, *, width=1024, height=576, fps=30, background='#07090B', audio=()):
+    def __init__(self, scenes, *, width=1024, height=576, fps=30, background='#07090B', audio=(), alpha=False):
         if any(type(value) is not int or value<=0 for value in (width,height,fps)):
             raise ValueError('Video dimensions and FPS must be positive integers')
-        if width%2 or height%2:
-            raise ValueError('Even dimensions are required for yuv420p output')
         self.scenes=tuple(scenes)
         self.width,self.height,self.fps=width,height,fps
         self.background=background
+        self.alpha=bool(alpha)
         self.audio=tuple(audio)
         if not self.scenes:
             raise ValueError('A video needs at least one scene')
@@ -135,7 +134,7 @@ class Video:
         return self.frame_count/self.fps
 
     def _paint(self,slot,offset):
-        image=Image.new('RGB',(self.width*S,self.height*S),self.background)
+        image=Image.new('RGBA' if self.alpha else 'RGB',(self.width*S,self.height*S),self.background)
         state=Frame(self.starts[slot]+offset,offset,self.lengths[slot],
                     self.fps,self.width,self.height)
         self.scenes[slot].paint(image,state)

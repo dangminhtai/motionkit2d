@@ -5,7 +5,7 @@ from pathlib import Path
 import runpy
 import sys
 
-from . import Video, render, save_frame, storyboard, verify, frame_strip, catalog, gpu_info
+from . import Video, render, render_alpha, save_png_sequence, save_frame, storyboard, verify, frame_strip, catalog, gpu_info
 
 
 def main():
@@ -29,6 +29,8 @@ def main():
     mode.add_argument('--quality',action='store_true',help='QC rendered source frames; exit 1 FAIL, 2 INCOMPLETE')
     parser.add_argument('--qc-video',type=Path,help='Decode this MP4 for --quality instead of rendering source frames')
     mode.add_argument('--strip',help='Consecutive frame interval START:STOP (exclusive)')
+    mode.add_argument('--png-sequence',action='store_true',help='Write all frames as PNG files in a new directory')
+    mode.add_argument('--alpha-webm',action='store_true',help='Encode RGBA frames as VP9 WebM')
     args=parser.parse_args()
     if args.devices:
         from .export import _binary
@@ -46,7 +48,7 @@ def main():
     if args.expect_audio and not args.verify:
         parser.error('--expect-audio is only used with --verify')
     if args.qc_video and not args.quality: parser.error('--qc-video requires --quality')
-    if args.audio and any((args.frame is not None,args.storyboard,args.verify,args.strip)):
+    if args.audio and any((args.frame is not None,args.storyboard,args.verify,args.strip,args.png_sequence,args.alpha_webm)):
         parser.error('--audio is only used when rendering MP4')
     project_path=args.project.resolve()
     if project_path.suffix.lower()=='.json':
@@ -93,6 +95,10 @@ def main():
         except ValueError:
             parser.error('--strip requires 0 <= START < STOP <= frame_count')
         result=frame_strip(video,range(start,stop),args.output or base.with_name(f'{base.name}_strip.png'))
+    elif args.png_sequence:
+        result=save_png_sequence(video,args.output or base.with_name(f'{base.name}_frames'))
+    elif args.alpha_webm:
+        result=render_alpha(video,args.output or base.with_suffix('.webm'))
     else:
         try:
             workers='auto' if args.workers=='auto' else int(args.workers)

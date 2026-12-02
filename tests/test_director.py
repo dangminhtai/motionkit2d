@@ -201,6 +201,49 @@ class SceneGraphTests(unittest.TestCase):
 
 
 class AnimationTests(unittest.TestCase):
+    def test_png_sequence_preserves_transparent_and_half_alpha(self):
+        from motionkit2d import save_png_sequence, render_alpha, verify_alpha
+        import tempfile
+        from pathlib import Path
+        def paint(image,frame):
+            d=draw.draw(image)
+            draw.rect(d,0,0,16,32,0,(255,0,0,128))
+            draw.rect(d,24,0,8,32,0,(0,0,255,255))
+        video=Video([Scene('alpha',1,paint)],width=32,height=32,fps=1,
+                    background=(0,0,0,0),alpha=True)
+        with tempfile.TemporaryDirectory() as directory:
+            frames=save_png_sequence(video,Path(directory)/'frames')
+            image=Image.open(frames/'0000.png')
+            self.assertEqual(image.mode,'RGBA')
+            self.assertEqual(image.getpixel((4,8))[3],128)
+            self.assertEqual(image.getpixel((20,8))[3],0)
+            self.assertEqual(image.getpixel((28,8))[3],255)
+            if shutil.which('ffmpeg') and shutil.which('ffprobe'):
+                encoded=render_alpha(video,Path(directory)/'alpha.webm')
+                self.assertEqual(verify_alpha(video,encoded)['alpha_decode'],'ok')
+        with self.assertRaises(ValueError):
+            render(video,Path('output/never-write.mp4'))
+
+    def test_karaoke_uses_reviewed_word_timestamps(self):
+        from motionkit2d import WordTiming, load_word_timings
+        text=AnimatedText('Xin chào',preset='karaoke',enter=0,hold=2,exit=0,
+                          x=0,y=0,width=180,height=80,size=24,
+                          word_timings=(WordTiming('Xin',.1,.5),WordTiming('chào',.8,1.2)))
+        def rendered(t):
+            image=Image.new('RGB',(360,160))
+            text.draw(image,t)
+            return image.tobytes()
+        self.assertEqual(rendered(.2),rendered(.7))
+        self.assertNotEqual(rendered(.7),rendered(.9))
+        with self.assertRaises(ValueError):
+            AnimatedText('Xin chào',word_timings=(WordTiming('Xin',.1,.9),
+                                                 WordTiming('chào',.8,1.2)))
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/'timings.json'
+            path.write_text(json.dumps([{'text':'Xin','start':.1,'end':.5},
+                                        {'text':'chào','start':.8,'end':1.2}],ensure_ascii=False),encoding='utf-8')
+            self.assertEqual(load_word_timings(path),text.word_timings)
+
     def test_easing_endpoints_and_overshoot(self):
         for ease in ('back','bounce','elastic','spring'):
             self.assertAlmostEqual(effects.curve(0,ease),0)

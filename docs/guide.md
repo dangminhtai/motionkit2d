@@ -38,6 +38,24 @@ python tools/package_release.py
 thu kỹ thuật; cảnh đen/cut có chủ ý vẫn có thể bị heuristic báo lỗi. Chưa có bounds
 hoặc graph không thể kiểm thì không đánh PASS cho kiểm đó. QC không thay creative review.
 
+## Timed karaoke and alpha output
+
+`WordTiming(text, start, end)` uses seconds relative to `AnimatedText.start`.
+Pass reviewed intervals as `word_timings` to a karaoke `AnimatedText`, or load
+the JSON list with `load_word_timings(path)`. The words must match the text in
+order and the intervals cannot overlap. Without intervals, karaoke still uses
+the older estimated equal spacing; it is not word alignment.
+
+For transparent frames, construct `Video(..., alpha=True,
+background=(0, 0, 0, 0))`. `save_png_sequence(video, directory)` retains RGBA
+and accepts odd dimensions. `render_alpha(video, path.webm)` encodes VP9 alpha;
+`verify_alpha(video, path.webm)` decodes with `libvpx-vp9` and compares every
+alpha frame with the source. VP9/yuva420p requires even dimensions. MP4/H.264
+rejects an alpha video rather than discarding transparency. WebM alpha audio
+mixing is not yet implemented.
+
+CLI: `--png-sequence` writes a new directory; `--alpha-webm` writes VP9 WebM.
+
 ## Spatial / choreography
 
 ```python

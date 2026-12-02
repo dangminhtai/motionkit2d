@@ -1,6 +1,6 @@
 import unittest
 
-from motionkit2d import Key, Scene, Track, Transition, Video, assets, draw, effects, tween
+from motionkit2d import Key, Scene, Track, Transition, Video, assets, draw, effects, tween, render
 from PIL import Image, ImageChops
 
 
@@ -34,8 +34,10 @@ class MotionKitTests(unittest.TestCase):
                 self.assertNotEqual(film.frame(12).tobytes(),film.frame(14).tobytes())
         with self.assertRaises(ValueError):
             Video((Scene('premature',1,fill('#ffffff'),Transition()),))
-        with self.assertRaises(ValueError):
-            Video((Scene('odd',1,fill('#ffffff')),),width=1001)
+        odd=Video((Scene('odd',1,fill('#ffffff')),),width=1001)
+        self.assertEqual(odd.frame(0).size,(1001,576))
+        with self.assertRaisesRegex(ValueError,'even dimensions'):
+            render(odd,'output/odd.mp4')
 
     def test_native_portrait_and_random_access(self):
         def paint(im,frame):
