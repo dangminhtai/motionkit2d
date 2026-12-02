@@ -1,6 +1,7 @@
 """GPU pixels/clocks, hardware output and real Windows-spawn worker ordering."""
 from pathlib import Path
 import shutil
+import runpy
 import subprocess
 import sys
 import tempfile
@@ -18,6 +19,21 @@ def fill(color):
 
 
 class GPUTests(unittest.TestCase):
+    def test_integrated_scene_reports_actual_raster_uploads(self):
+        if not shutil.which('ffmpeg'): self.skipTest('FFmpeg required')
+        video=runpy.run_path(str(Path(__file__).resolve().parents[1]/'examples/integrated.py'))['VIDEO']
+        cpu=np.asarray(video.frame(6,backend='cpu')).astype(int)
+        gpu=np.asarray(video.frame(6,backend='gpu')).astype(int)
+        self.assertLess(np.mean(np.abs(cpu-gpu)),2)
+        with tempfile.TemporaryDirectory() as directory:
+            report={}
+            output=render(video,Path(directory)/'integrated.mp4',backend='gpu',
+                          encoder='cpu',report=report)
+            self.assertEqual(verify(video,output)['decode'],'ok')
+            self.assertEqual(report['gpu_native_scene_paints'],0)
+            self.assertEqual(report['gpu_raster_scene_uploads'],video.frame_count)
+            self.assertIn('CPU raster/upload',report['gpu_scene_fallback'])
+
     def test_scene_graph_rig_uses_one_description_on_both_backends(self):
         graph=SceneGraph([Node('actor',Character(transform=Transform(40,230,.5)))],gpu_native=True)
         video=Video([Scene('rig',1,graph)],width=120,height=160,fps=1)

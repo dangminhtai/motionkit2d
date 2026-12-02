@@ -444,6 +444,8 @@ class GPUFrames:
     def __init__(self,video):
         self.video=video
         self.device=GPUDevice()
+        self.native_scene_paints=0
+        self.raster_scene_uploads=0
         try:
             w,h=video.width,video.height
             self.current=self.device.canvas(w,h)
@@ -462,12 +464,18 @@ class GPUFrames:
         if scene.gpu_paint is not None:
             f=Frame(v.starts[slot]+offset,offset,v.lengths[slot],v.fps,v.width,v.height)
             scene.gpu_paint(canvas,f)
+            self.native_scene_paints+=1
         elif hasattr(scene.paint,'supports_gpu'):
             f=Frame(v.starts[slot]+offset,offset,v.lengths[slot],v.fps,v.width,v.height)
-            if scene.paint.supports_gpu(f): scene.paint.paint_gpu(canvas,f)
-            else: canvas.sprite(v._paint(slot,offset),0,0,anchor=(0,0))
+            if scene.paint.supports_gpu(f):
+                scene.paint.paint_gpu(canvas,f)
+                self.native_scene_paints+=1
+            else:
+                canvas.sprite(v._paint(slot,offset),0,0,anchor=(0,0))
+                self.raster_scene_uploads+=1
         else:
             canvas.sprite(v._paint(slot,offset),0,0,anchor=(0,0))
+            self.raster_scene_uploads+=1
         canvas.flush()
 
     def _read(self,canvas):
@@ -476,6 +484,7 @@ class GPUFrames:
     def from_image(self,image):
         self.current.clear(self.video.background)
         self.current.sprite(image,0,0,anchor=(0,0))
+        self.raster_scene_uploads+=1
         return self._read(self.current)
 
     def frame(self,index):

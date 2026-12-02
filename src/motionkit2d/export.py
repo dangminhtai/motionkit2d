@@ -97,6 +97,9 @@ def render(video, path, *, crf=18, audio=None, progress=None, backend='auto',
              'native_gpu_scenes':sum(scene.gpu_paint is not None or getattr(scene.paint,'gpu_native',False)
                                       for scene in video.scenes) if gpu else 0}
     if report is not None: report.update(details)
+    if gpu is not None:
+        gpu.native_scene_paints=0
+        gpu.raster_scene_uploads=0
     cmd=[ffmpeg,'-hide_banner','-loglevel','error','-y','-f','rawvideo',
          '-pix_fmt','rgb24','-s',f'{video.width}x{video.height}','-r',str(video.fps),'-i','pipe:0']
     if not cues:
@@ -117,7 +120,13 @@ def render(video, path, *, crf=18, audio=None, progress=None, backend='auto',
             frame_source=parallel_frames(video,project_path,count,raw=bool(gpu))
         else:
             frame_source=(gpu.frame(i) if gpu else video.frame(i).tobytes() for i in range(video.frame_count))
-        return _stream(video,path,cmd,frame_source,gpu if count>1 else None,progress,report,started)
+        output=_stream(video,path,cmd,frame_source,gpu if count>1 else None,progress,report,started)
+        if report is not None and gpu is not None:
+            report.update(gpu_native_scene_paints=gpu.native_scene_paints,
+                          gpu_raster_scene_uploads=gpu.raster_scene_uploads,
+                          gpu_scene_fallback=('CPU raster/upload for unsupported scene content'
+                                              if gpu.raster_scene_uploads else None))
+        return output
     finally:
         if frame_source is not None: frame_source.close()
         if gpu is not None: gpu.close()
