@@ -87,6 +87,13 @@ Không tự gọi pathfinding khi move_to; caller quyết định vùng và foot
 `align`/`contain` trả Transform, không âm thầm sửa node; `collisions(graph,t)` trả
 cặp AABB giao nhau, kể cả quan hệ group/child; caller lọc collision layer theo nhu cầu.
 
+`Choreography(prop)` tạo một drawable duy nhất cho prop: `pick_up(actor, at=...)`,
+`hand_over(other, at=...)`, `place(at=...)` hoặc `release(at=..., gravity=...)`.
+Các sự kiện kiểm tra tiếp xúc và transform liên tục; vị trí/velocity thả lấy từ
+world transform của người đang giữ. Sampling theo thời gian độc lập thứ tự frame.
+`approach(actor, path)` dùng `Character.move_to` và `MotionPath` có sẵn. Xem
+`examples/interactions.py` để chạy ba tình huống đầy đủ.
+
 ## Animation / particles / physics
 
 ```python

@@ -21,6 +21,7 @@ from .audio_analysis import BeatMap, analyze_audio, analyze_samples
 from .compiler import ManifestError, compile_episode, load_manifest
 from .preset_library import PresetLibrary
 from .constraints import MotionPath, find_path, align, contain, collisions
+from .interactions import Choreography
 from .dynamics import Ballistic, Emitter, spring, morph_polygon
 from .mixer import mix_audio, loudness, normalize_audio, BeatTrack, SpeechSynthesizer
 from .manifest import resolve_manifest, save_manifest, preflight
@@ -42,6 +43,7 @@ __all__ = [
     'BeatMap','analyze_audio','analyze_samples','ManifestError','compile_episode','load_manifest',
     'PresetLibrary',
     'MotionPath','find_path','align','contain','collisions',
+    'Choreography',
     'Ballistic','Emitter','spring','morph_polygon',
     'mix_audio','loudness','normalize_audio','BeatTrack','SpeechSynthesizer',
     'resolve_manifest','save_manifest','preflight',
