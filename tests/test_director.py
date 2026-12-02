@@ -212,6 +212,22 @@ class SceneGraphTests(unittest.TestCase):
 
 
 class AnimationTests(unittest.TestCase):
+    def test_whisper_adapter_rejects_transcript_mismatch(self):
+        from motionkit2d import WhisperWordAligner
+        from unittest.mock import patch
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/'audio.wav'; path.write_bytes(b'fixture')
+            model=SimpleNamespace(transcribe=lambda *args,**kwargs:{'segments':[
+                {'words':[{'word':' Hello','start':0.0,'end':.2},
+                          {'word':' world','start':.3,'end':.6}]}]})
+            fake=SimpleNamespace(load_model=lambda *args,**kwargs:model)
+            with patch.dict('sys.modules',{'whisper':fake}):
+                aligner=WhisperWordAligner(model='base.en',language='en')
+                self.assertEqual(len(aligner.align(path,'Hello world')),2)
+                with self.assertRaisesRegex(ValueError,'differs'):
+                    aligner.align(path,'Hello there')
+
     def test_png_sequence_preserves_transparent_and_half_alpha(self):
         from motionkit2d import save_png_sequence, render_alpha, verify_alpha
         import tempfile

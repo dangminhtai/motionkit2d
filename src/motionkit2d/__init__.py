@@ -16,7 +16,7 @@ from .environments import Environment, Bedroom, Cafe, Study, Park, LivingRoom, S
 from .composition import SafeZone, fit, arrange, composition, overlaps
 from .visual_effects import EffectRegistry, effects_registry, chain
 from .transitions import register_transition, transition_names
-from .typography import AnimatedText, Subtitle, WordTiming, load_word_timings, subtitle_timing, reading_time
+from .typography import AnimatedText, Subtitle, WordTiming, WhisperWordAligner, load_word_timings, subtitle_timing, reading_time
 from .audio_analysis import BeatMap, analyze_audio, analyze_samples
 from .compiler import ManifestError, compile_episode, load_manifest
 from .preset_library import PresetLibrary
@@ -39,7 +39,7 @@ __all__ = [
     'Face','expression_transition','CharacterBuilder','Action','Performance','action_names',
     'Node','SceneGraph','Camera2D','Environment','Bedroom','Cafe','Study','Park','LivingRoom','Street',
     'SafeZone','fit','arrange','composition','overlaps','EffectRegistry','effects_registry','chain',
-    'register_transition','transition_names','AnimatedText','Subtitle','WordTiming','load_word_timings','subtitle_timing','reading_time',
+    'register_transition','transition_names','AnimatedText','Subtitle','WordTiming','WhisperWordAligner','load_word_timings','subtitle_timing','reading_time',
     'BeatMap','analyze_audio','analyze_samples','ManifestError','compile_episode','load_manifest',
     'PresetLibrary',
     'MotionPath','find_path','align','contain','collisions',

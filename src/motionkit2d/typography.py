@@ -1,6 +1,7 @@
 """Animated text, word timings and reading-time estimates, normalized to NFC."""
 from dataclasses import dataclass
 import json
+import re
 from math import ceil, isfinite
 from pathlib import Path
 from unicodedata import normalize, combining
@@ -55,6 +56,29 @@ def load_word_timings(path):
     if any(not isinstance(record,dict) or set(record)!={'text','start','end'} for record in records):
         raise ValueError('Each word timing needs text, start and end')
     return tuple(WordTiming(**record) for record in records)
+
+
+class WhisperWordAligner:
+    """Optional ASR word timestamps; reject audio/transcript mismatches."""
+    def __init__(self,*,model='base',language=None,device='cpu'):
+        self.model,self.language,self.device=model,language,device
+
+    def align(self,audio,transcript):
+        if not Path(audio).is_file(): raise FileNotFoundError(audio)
+        try: import whisper
+        except ImportError as error:
+            raise ImportError('Install motionkit2d[speech] for Whisper alignment') from error
+        words=normalize('NFC',transcript).split()
+        if not words: raise ValueError('Transcript must contain words')
+        model=whisper.load_model(self.model,device=self.device)
+        result=model.transcribe(str(audio),language=self.language,
+                                word_timestamps=True,fp16=self.device!='cpu',temperature=0)
+        detected=[word for segment in result['segments'] for word in segment.get('words',())]
+        clean=lambda value:re.sub(r'[^\w]+','',normalize('NFC',value).casefold())
+        if len(detected)!=len(words) or any(clean(a['word'])!=clean(b) for a,b in zip(detected,words)):
+            raise ValueError('Whisper recognition differs from the supplied transcript; review timestamps manually')
+        return tuple(WordTiming(word,float(item['start']),float(item['end']))
+                     for word,item in zip(words,detected))
 
 
 def subtitle_timing(content,*,start=0,words_per_minute=180,words_per_line=7):

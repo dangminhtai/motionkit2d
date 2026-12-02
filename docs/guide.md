@@ -48,6 +48,11 @@ Pass reviewed intervals as `word_timings` to a karaoke `AnimatedText`, or load
 the JSON list with `load_word_timings(path)`. The words must match the text in
 order and the intervals cannot overlap. Without intervals, karaoke still uses
 the older estimated equal spacing; it is not word alignment.
+`WhisperWordAligner(model='base', language='vi').align(audio, transcript)` is an
+optional offline adapter using a locally available OpenAI Whisper model. It
+returns predicted word intervals only when recognized words match the supplied
+transcript; review the timing before publishing subtitles. Whisper's
+`word_timestamps=True` is documented in its [transcribe implementation](https://github.com/openai/whisper/blob/main/whisper/transcribe.py).
 
 For transparent frames, construct `Video(..., alpha=True,
 background=(0, 0, 0, 0))`. `save_png_sequence(video, directory)` retains RGBA

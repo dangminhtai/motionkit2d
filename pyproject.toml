@@ -19,6 +19,7 @@ Verification = "https://github.com/dangminhtai/motionkit2d/blob/main/docs/verifi
 [project.optional-dependencies]
 gpu = ["moderngl>=5.12,<6"]
 quality = ["fonttools>=4,<5"]
+speech = ["openai-whisper>=20250625"]
 
 [project.scripts]
 motionkit2d = "motionkit2d.__main__:main"
