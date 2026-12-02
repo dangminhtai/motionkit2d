@@ -1,5 +1,5 @@
 {
-  "version": "1.1.0rc2",
+  "version": "1.1.0rc3",
   "package_path": "<installed-wheel>/motionkit2d/__init__.py",
   "environment": {
     "python": "3.12.4",
@@ -14,7 +14,7 @@
   "test_sources_encoding": "UTF-8/LF",
   "test_sources_sha256": {
     "test_acceleration.py": "6289bdeae6127d2122ba746667b5cd491896d7ef110d63bfd9566b325f8840e2",
-    "test_director.py": "592cfdfa758c2ebf2d06fcbc3e9c5b4586304d5582e233af0314c6694295622c",
+    "test_director.py": "cf00e5d1e6d13629f9ab4cc3971f6ca9e7aaa52123e92054f5dba38f87c10d74",
     "test_integration.py": "af56a35125d28cf777fa0153468f97288a812abd9fb96ab4361c3482f0409281",
     "test_interactions.py": "ea753f38c6daad1d3457d46b5eef017ab6e74e77dc1e08c1ede0fb318b8a62ef",
     "test_motionkit.py": "e8783023633303202adb3c19a0ea2dfcc218273520c89de2059577ea40d9119b",
@@ -190,7 +190,7 @@
     }
   },
   "evidence_sha256": {
-    "tests.txt": "eaf70ea30ae2ed8a8b97229ecce705b40f80c1552a63ac1843d5b9bb84d7b5f1",
-    "benchmark.json": "c3cbbd8b0bc1a174c16328decb6e9c67a088fb077ddccd0972a262bd48220c43"
+    "tests.txt": "02852ed627b118f1064e385a3872f87f6e01c037241bd7d105d35dca653a632f",
+    "benchmark.json": "c054b7906cc24a86a1e361b1ab85b28d19780582845fe7e322c7dd3b7223b212"
   }
 }

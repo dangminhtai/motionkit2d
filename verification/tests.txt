@@ -85,6 +85,6 @@ test_no_triple_overlap (test_rig_timeline_audio.TimelineLayoutTests.test_no_trip
 test_vietnamese_wrapping_and_bounds (test_rig_timeline_audio.TimelineLayoutTests.test_vietnamese_wrapping_and_bounds) ... ok
 
 ----------------------------------------------------------------------
-Ran 85 tests in 16.409s
+Ran 85 tests in 18.725s
 
 OK
