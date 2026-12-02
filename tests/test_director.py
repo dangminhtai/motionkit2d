@@ -82,6 +82,19 @@ class CharacterTests(unittest.TestCase):
 
 
 class SceneGraphTests(unittest.TestCase):
+    def test_explicit_legacy_pillow_callback_keeps_viewport_image_contract(self):
+        from PIL import ImageDraw
+        observed=[]
+        def paint(image,frame):
+            observed.append(image.size)
+            ImageDraw.Draw(image).rectangle((20,20,40,40),fill='white')
+        graph=SceneGraph([Node('legacy',paint,transform=Transform(5,0),
+                               painter_mode='legacy')])
+        image=Video([Scene('legacy',1,graph)],width=64,height=64,fps=1,
+                    background='#000000').frame(0)
+        self.assertEqual(observed,[(128,128)])
+        self.assertEqual(image.getpixel((18,15)),(255,255,255))
+
     def test_deep_group_chain_renders_without_full_surface_per_group(self):
         nodes=[Node('0',transform=Transform(1,0))]
         nodes.extend(Node(str(i),parent=str(i-1),transform=Transform(1,0))
@@ -153,6 +166,16 @@ class SceneGraphTests(unittest.TestCase):
                 image=Video([Scene('transform',1,graph)],width=100,height=100,fps=1,
                             background='#000000').frame(0)
                 self.assertEqual(image.getpixel(point),(255,255,255))
+
+    def test_local_helper_painter_camera_zoom_and_rotation(self):
+        def paint(image,frame):
+            draw.rect(draw.draw(image),150,40,20,20,0,'#FFFFFF')
+        camera=Camera2D(50,50,1.5,30)
+        graph=SceneGraph([Node('box',paint,transform=Transform(-100,0))],camera=camera)
+        video=Video([Scene('camera',1,graph)],width=200,height=200,fps=1,
+                    background='#000000')
+        x,y=camera.world_to_screen((60,50),200,200)
+        self.assertEqual(video.frame(0).getpixel((round(x),round(y))),(255,255,255))
 
     def test_local_helper_painter_clip_after_translation(self):
         def paint(image, frame):

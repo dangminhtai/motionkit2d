@@ -73,6 +73,7 @@ class Node:
     screen_space: bool = False
     effects: tuple = ()
     role: str = 'object'
+    painter_mode: str = 'helpers'  # 'legacy' keeps a viewport-sized Pillow image.
 
 
 class SceneGraph:
@@ -99,6 +100,8 @@ class SceneGraph:
             if node.parent is not None and (not isinstance(node.parent,str) or not node.parent):
                 raise ValueError('Parent must be a nonempty node id')
             if not isfinite(node.z_index): raise ValueError('z_index must be finite')
+            if node.painter_mode not in {'helpers','legacy'}:
+                raise ValueError('painter_mode must be helpers or legacy')
             if node.parent is not None and node.parent not in self.nodes:
                 raise ValueError(f'Missing parent: {node.parent}')
             if node.screen_space and node.parent is not None:
@@ -151,9 +154,11 @@ class SceneGraph:
             if hasattr(node.content,'world_transform'):
                 node.content.draw(art,frame.t,transform=compose(tr,node.content.world_transform(frame.t)))
             else:
-                region=screen_region(tr,node.bounds,image.size) if direct and node.bounds else None
-                if direct and node.bounds and region is None: return
-                origin,dimensions=local_view(tr,image.size,node.bounds if region else None)
+                legacy=node.painter_mode=='legacy'
+                region=screen_region(tr,node.bounds,image.size) if direct and node.bounds and not legacy else None
+                if direct and node.bounds and region is None and not legacy: return
+                origin,dimensions=((0,0),image.size) if legacy else local_view(
+                    tr,image.size,node.bounds if region else None)
                 local=Image.new('RGBA',dimensions)
                 local._motionkit_origin=origin
                 if hasattr(node.content,'draw'): node.content.draw(local,frame.t)

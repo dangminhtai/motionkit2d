@@ -12,7 +12,9 @@
   raster bao phủ phần viewport nhìn thấy sau transform. Character/Prop/Attachment
   được vẽ trực tiếp bằng transform cuối. Callback thao tác Pillow trực tiếp
   (`ImageDraw`, đọc pixel, filter hoặc phụ thuộc `image.size`) chưa có hợp đồng
-  tọa độ local mới; chuyển sang helper hoặc drawable có bounds khi cần tránh clipping.
+  tọa độ local mới. Đặt `Node(..., painter_mode='legacy')` để giữ ảnh Pillow
+  cỡ viewport và cách vẽ cũ; phần nằm ngoài ảnh vẫn bị clip trước transform.
+  Chuyển sang helper hoặc drawable có bounds khi cần tránh clipping.
   `Node.bounds` trên leaf dùng helper là vùng nội dung local đáng tin cậy; renderer
   chỉ raster/composite phần bounds cắt viewport, nới 2 design pixel. Nội dung
   nằm ngoài bounds có thể bị cắt, nên bounds phải bao đủ cả nét vẽ.
