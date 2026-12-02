@@ -1,5 +1,6 @@
 """Preview reload and recovery against a real project file."""
 from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
 import os
 import sys
 import tempfile
@@ -18,16 +19,21 @@ class PreviewTests(unittest.TestCase):
             project.write_text('from motionkit2d import Video,Scene\n'
                                "VIDEO=Video([Scene('x',1,lambda im,f:None)],"
                                'width=8,height=8,fps=1)\n',encoding='utf-8')
-            ready=threading.Event();holder={}
+            ready=threading.Event();holder={};failures=[]
             def capture(*args,**kwargs):
                 server=ThreadingHTTPServer(*args,**kwargs)
                 holder['server']=server;ready.set()
                 return server
-            with patch('motionkit2d.preview.ThreadingHTTPServer',side_effect=capture), \
+            def serve():
+                try: serve_preview(project)
+                except Exception as error: failures.append(repr(error));ready.set()
+            with patch('motionkit2d.preview.ProcessPoolExecutor',ThreadPoolExecutor), \
+                 patch('motionkit2d.preview.ThreadingHTTPServer',side_effect=capture), \
                  patch('motionkit2d.preview.BoundedSemaphore') as semaphore:
                 semaphore.return_value.acquire.return_value=False
-                thread=threading.Thread(target=serve_preview,args=(project,),daemon=True)
-                thread.start();self.assertTrue(ready.wait(10))
+                thread=threading.Thread(target=serve,daemon=True)
+                thread.start();self.assertTrue(ready.wait(10),f'Preview server failed: {failures}')
+                self.assertEqual(failures,[])
                 server=holder['server']
                 try:
                     with self.assertRaises(urllib.error.HTTPError) as error:
@@ -51,10 +57,12 @@ class PreviewTests(unittest.TestCase):
             def serve():
                 try: serve_preview(project,backend='cpu')
                 except Exception as error: failures.append(error)
-            with patch('motionkit2d.preview.ThreadingHTTPServer',side_effect=capture):
+            with patch('motionkit2d.preview.ProcessPoolExecutor',ThreadPoolExecutor), \
+                 patch('motionkit2d.preview.ThreadingHTTPServer',side_effect=capture):
                 thread=threading.Thread(target=serve,daemon=True)
                 thread.start()
-                self.assertTrue(ready.wait(10))
+                self.assertTrue(ready.wait(10),f'Preview server failed: {failures}')
+                self.assertEqual(failures,[])
                 server=holder['server']
                 try:
                     base=f'http://127.0.0.1:{server.server_port}'

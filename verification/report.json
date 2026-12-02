@@ -18,7 +18,7 @@
     "test_integration.py": "af56a35125d28cf777fa0153468f97288a812abd9fb96ab4361c3482f0409281",
     "test_interactions.py": "01b193ae981417993190f23ad514f6b36c382aae09f2e75b7a5a88e22fcefd04",
     "test_motionkit.py": "e8783023633303202adb3c19a0ea2dfcc218273520c89de2059577ea40d9119b",
-    "test_preview.py": "5d5b3c9ccb777294ddce74e2bf07b988fdb531816cf8bba1dc32a124e9e1a78a",
+    "test_preview.py": "bbdceccab7390554ce5405b0e6eefc7cccf13f547e5d9d4a879b8196ced5e8cf",
     "test_rig_timeline_audio.py": "a65dd4bb88b502873729b07e0d72d3d97bf19396489314eb81af2c0315653692"
   },
   "tests": {
@@ -244,7 +244,7 @@
     "whisper_base": "TRANSCRIPT_MISMATCH_REJECTED"
   },
   "evidence_sha256": {
-    "tests.txt": "a1dffeccb106f55ac4f291bf1a88187891bfb764398bdb3910fb521f0217f6ce",
+    "tests.txt": "0ca99e93101b22f95e65851b30a017a5cc83a68927806c0ba2acf3b31e8c1a4e",
     "baseline.txt": "2104c5b9847b263107727d84df9836dd74e5b3fde3b467268b673c23194f2790",
     "benchmark.json": "39834aa7a47de06635a29fca4461fbc2493cfd31914d25356193dec782c7cf6f",
     "speech_vi.json": "845442aa0fd41c5403958a62da62de87710e8696d71d40e9cf89ff3bace6e406",

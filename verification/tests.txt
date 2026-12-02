@@ -1,5 +1,5 @@
-Preview: http://127.0.0.1:49392/
-Preview: http://127.0.0.1:49394/
+Preview: http://127.0.0.1:60503/
+Preview: http://127.0.0.1:60506/
 test_auto_fallback_and_explicit_gpu_failure_preserve_destination (test_acceleration.ExportTests.test_auto_fallback_and_explicit_gpu_failure_preserve_destination) ... ok
 test_cpu_import_and_auto_render_without_gpu_extra (test_acceleration.ExportTests.test_cpu_import_and_auto_render_without_gpu_extra) ... ok
 test_parallel_spawn_preserves_frame_order (test_acceleration.ExportTests.test_parallel_spawn_preserves_frame_order) ... ok
@@ -100,6 +100,6 @@ test_no_triple_overlap (test_rig_timeline_audio.TimelineLayoutTests.test_no_trip
 test_vietnamese_wrapping_and_bounds (test_rig_timeline_audio.TimelineLayoutTests.test_vietnamese_wrapping_and_bounds) ... ok
 
 ----------------------------------------------------------------------
-Ran 98 tests in 22.578s
+Ran 98 tests in 23.133s
 
 OK

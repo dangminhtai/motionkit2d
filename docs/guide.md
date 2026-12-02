@@ -162,7 +162,8 @@ measurement None và normalize báo lỗi. TTS: `SpeechSynthesizer(provider)` g�
 `provider(text, temporary_wav_path, **options)`. Provider phải ghi PCM WAV hợp lệ;
 engine kiểm trước khi publish atomic. Core không tự chọn giọng, gọi mạng hay lấy key.
 BeatTrack dùng time của BeatMap làm keyframe. Onset/BPM estimator vẫn là heuristic;
-chưa có speech recognition/forced alignment. Karaoke mặc định chia thời gian hold.
+Whisper là adapter nhận dạng tùy chọn, trả mốc dự đoán khi transcript khớp.
+Karaoke chỉ chia đều thời gian hold khi không có `word_timings`.
 
 ## Manifest và preset
 
