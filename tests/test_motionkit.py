@@ -11,6 +11,14 @@ def fill(color):
 
 
 class MotionKitTests(unittest.TestCase):
+    def test_rgba_crossfade_keeps_straight_color_at_half_alpha(self):
+        video=Video([Scene('clear',1,fill((0,0,0,0))),
+                     Scene('red',1,fill((255,0,0,255)),Transition('crossfade',.3))],
+                    width=32,height=32,fps=10,background=(0,0,0,0),alpha=True)
+        red,green,blue,alpha=video.frame(11).getpixel((16,16))
+        self.assertEqual((red,green,blue),(255,0,0))
+        self.assertTrue(127<=alpha<=128)
+
     def test_keyframes(self):
         track=Track(Key(0,(10,20),'linear'),Key(2,(30,60)),Key(3,(40,60)))
         self.assertEqual(track(-1),(10,20))

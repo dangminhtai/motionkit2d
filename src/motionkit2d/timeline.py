@@ -10,6 +10,12 @@ from .draw import S
 from .effects import curve
 
 
+def _blend(previous,current,amount):
+    if previous.mode=='RGBA' and current.mode=='RGBA':
+        return Image.blend(previous.convert('RGBa'),current.convert('RGBa'),amount).convert('RGBA')
+    return Image.blend(previous,current,amount)
+
+
 @dataclass(frozen=True)
 class Frame:
     index: int
@@ -59,12 +65,12 @@ class Transition:
             from .transitions import combine
             return combine(self.kind,previous,current,amount)
         if self.kind=='crossfade':
-            return Image.blend(previous,current,amount)
+            return _blend(previous,current,amount)
         if self.kind=='dip':
             solid=Image.new(previous.mode,previous.size,self.color)
             if amount<.5:
-                return Image.blend(previous,solid,2*amount)
-            return Image.blend(solid,current,2*amount-1)
+                return _blend(previous,solid,2*amount)
+            return _blend(solid,current,2*amount-1)
         shift=round(previous.width*amount)
         result=Image.new(previous.mode,previous.size)
         result.paste(previous,(-shift,0))

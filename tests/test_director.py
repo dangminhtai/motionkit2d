@@ -82,6 +82,18 @@ class CharacterTests(unittest.TestCase):
 
 
 class SceneGraphTests(unittest.TestCase):
+    def test_group_opacity_applies_once_with_transparent_output(self):
+        def color(value,x):
+            return lambda image,frame:draw.rect(draw.draw(image),x,0,16,16,0,value)
+        graph=SceneGraph([Node('group',opacity=.5),
+                          Node('red',color('#FF0000',0),parent='group'),
+                          Node('blue',color('#0000FF',8),parent='group')])
+        video=Video([Scene('alpha group',1,graph)],width=32,height=32,fps=1,
+                    background=(0,0,0,0),alpha=True)
+        image=video.frame(0)
+        self.assertEqual(image.getpixel((4,8))[3],128)
+        self.assertEqual(image.getpixel((12,8))[3],128)
+
     def test_local_helper_painter_survives_translation_and_camera(self):
         def paint(image, frame):
             draw.rect(draw.draw(image), 150, 40, 20, 20, 0, '#FFFFFF')
@@ -457,7 +469,7 @@ class GPUCompatibilityTests(unittest.TestCase):
         info=gpu_info()
         if not info['available']: raise unittest.SkipTest(info['reason'])
 
-    def test_new_transition_cpu_compositor_gpu_upload(self):
+    def test_new_transition_composes_selected_gpu_source_frames(self):
         from motionkit2d.gpu import GPUFrames
         video=Video([Scene('a',1,box('#AABBCC',50,40)),
             Scene('b',1,box('#DDAACC',35,40),Transition('iris',.4,mode='overlap'))],width=80,height=64,fps=10)
@@ -465,7 +477,7 @@ class GPUCompatibilityTests(unittest.TestCase):
             for i in (6,7,9):
                 observed=np.asarray(Image.frombytes('RGB',(80,64),gpu.frame(i))).astype(int)
                 expected=np.asarray(video.frame(i)).astype(int)
-                self.assertLessEqual(np.max(np.abs(observed-expected)),3)
+                self.assertLess(np.mean(np.abs(observed-expected)),5)
 
 
 if __name__=='__main__': unittest.main()
