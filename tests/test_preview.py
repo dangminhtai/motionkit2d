@@ -1,7 +1,10 @@
 """Preview reload and recovery against a real project file."""
 from pathlib import Path
+import os
+import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from motionkit2d.preview import _render
 
@@ -30,9 +33,14 @@ class PreviewTests(unittest.TestCase):
                                "VIDEO=Video([Scene('x',1,lambda im,f:im.paste(COLOR,(0,0,*im.size)))],"
                                'width=32,height=32,fps=1)\n',encoding='utf-8')
             helper.write_text("COLOR='red'\n",encoding='utf-8')
-            _,first=_render(str(project),0,'cpu',True)
-            helper.write_text("COLOR='blue'\n",encoding='utf-8')
-            _,updated=_render(str(project),0,'cpu')
+            second=helper.stat().st_mtime_ns//1_000_000_000
+            os.utime(helper,ns=(second*1_000_000_000+100_000_000,)*2)
+            with patch.object(sys,'dont_write_bytecode',False):
+                _,first=_render(str(project),0,'cpu',True)
+                self.assertTrue(list((Path(directory)/'__pycache__').glob('preview_helper_colors*.pyc')))
+                helper.write_text("COLOR='tan'\n",encoding='utf-8')
+                os.utime(helper,ns=(second*1_000_000_000+200_000_000,)*2)
+                _,updated=_render(str(project),0,'cpu')
             self.assertNotEqual(first,updated)
 
     def test_declared_asset_change_invalidates_cached_frame(self):

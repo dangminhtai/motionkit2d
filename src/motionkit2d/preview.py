@@ -40,7 +40,9 @@ def _render(project,index,backend,force=False,overlay=False):
                 assets=()
             else:
                 for name in _MODULES:
-                    sys.modules.pop(name,None)
+                    previous=sys.modules.pop(name,None)
+                    cached=getattr(previous,'__cached__',None)
+                    if cached: Path(cached).unlink(missing_ok=True)
                 before=set(sys.modules)
                 sys.path.insert(0,str(path.parent))
                 try: result=runpy.run_path(str(path))
