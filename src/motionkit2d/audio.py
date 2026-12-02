@@ -82,6 +82,10 @@ def audio_filters(cues,seconds,rate=48000):
             if active: expression+=f'*if(gt({active},0),{cue.ducking},1)'
         operations.extend([f"volume='{expression}':eval=frame",f'adelay={round(cue.start*rate)}S:all=1'])
         filters.append(f'[{i}:a:0]'+','.join(operations)+f'[a{i}]')
-    inputs=''.join(f'[a{i}]' for i in range(1,len(cues)+1))
-    filters.append(f'{inputs}amix=inputs={len(cues)}:normalize=0,apad,atrim=duration={seconds:.9f}[mix]')
+    # A finite silent bed gives the mix the exact timeline duration. An
+    # unbounded apad source can keep some FFmpeg builds alive after video EOF.
+    filters.append(f'anullsrc=r={rate}:cl=stereo:d={seconds:.9f}[silence]')
+    inputs=''.join(f'[a{i}]' for i in range(1,len(cues)+1))+'[silence]'
+    filters.append(f'{inputs}amix=inputs={len(cues)+1}:duration=longest:normalize=0,'
+                   f'atrim=duration={seconds:.9f}[mix]')
     return filters

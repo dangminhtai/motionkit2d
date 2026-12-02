@@ -1,6 +1,7 @@
 """GPU pixels/clocks, hardware output and real Windows-spawn worker ordering."""
 from pathlib import Path
 import shutil
+import runpy
 import subprocess
 import sys
 import tempfile
@@ -9,7 +10,7 @@ from unittest.mock import patch
 
 import numpy as np
 from PIL import Image
-from motionkit2d import Scene, Transition, Video, draw, effects, render, verify, gpu_info
+from motionkit2d import Scene, Transition, Video, SceneGraph, Node, Character, Transform, draw, effects, render, verify, gpu_info, register_transition
 from motionkit2d.gpu import GPUFrames, GPUUnavailable
 
 
@@ -18,6 +19,46 @@ def fill(color):
 
 
 class GPUTests(unittest.TestCase):
+    def test_integrated_scene_reports_actual_raster_uploads(self):
+        if not shutil.which('ffmpeg'): self.skipTest('FFmpeg required')
+        video=runpy.run_path(str(Path(__file__).resolve().parents[1]/'examples/integrated.py'))['VIDEO']
+        cpu=np.asarray(video.frame(6,backend='cpu')).astype(int)
+        gpu=np.asarray(video.frame(6,backend='gpu')).astype(int)
+        self.assertLess(np.mean(np.abs(cpu-gpu)),2)
+        with tempfile.TemporaryDirectory() as directory:
+            report={}
+            output=render(video,Path(directory)/'integrated.mp4',backend='gpu',
+                          encoder='cpu',report=report)
+            self.assertEqual(verify(video,output)['decode'],'ok')
+            self.assertEqual(report['gpu_native_scene_paints'],0)
+            self.assertEqual(report['gpu_raster_scene_uploads'],video.frame_count)
+            self.assertIn('CPU raster/upload',report['gpu_scene_fallback'])
+
+    def test_scene_graph_rig_uses_one_description_on_both_backends(self):
+        graph=SceneGraph([Node('actor',Character(transform=Transform(40,230,.5)))],gpu_native=True)
+        video=Video([Scene('rig',1,graph)],width=120,height=160,fps=1)
+        from motionkit2d import Frame
+        self.assertTrue(graph.supports_gpu(Frame(0,0,1,1,120,160)))
+        cpu=np.asarray(video.frame(0)).astype(int)
+        gpu=np.asarray(video.frame(0,backend='gpu')).astype(int)
+        self.assertLess(np.mean(np.abs(cpu-gpu)),2)
+        graph.nodes['actor'].opacity=.5
+        self.assertFalse(graph.supports_gpu(Frame(0,0,1,1,120,160)))
+        self.assertEqual(video.frame(0,backend='gpu').size,(120,160))
+
+    def test_custom_transition_uses_gpu_source_painters(self):
+        register_transition('test.gpu_blend',lambda a,b,p:Image.blend(a,b,p))
+        video=Video([Scene('a',1,fill('red'),gpu_paint=fill('blue')),
+                     Scene('b',1,fill('green'),Transition('test.gpu_blend',.3),
+                           gpu_paint=fill('yellow'))],width=40,height=40,fps=10)
+        self.assertEqual(video.frame(10,backend='gpu').getpixel((20,20)),(0,0,255))
+        self.assertEqual(video.frame(12,backend='gpu').getpixel((20,20)),(255,255,0))
+
+    def test_public_frame_backend_matches_gpu_renderer(self):
+        video=Video([Scene('frame',.2,fill('#235A8C'))],width=64,height=48)
+        self.assertEqual(video.frame(0,backend='gpu').tobytes(),self.gpu_frame(video,0).tobytes())
+        with self.assertRaises(ValueError): video.frame(-1,backend='gpu')
+
     @classmethod
     def setUpClass(cls):
         info=gpu_info()

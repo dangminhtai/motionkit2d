@@ -1,35 +1,406 @@
 {
-  "version": "1.0.2",
+  "version": "1.1.0rc5",
+  "mode": "matrix",
   "python": "3.12.4",
   "platform": "Windows-11-10.0.26100-SP0",
-  "dimensions": [
-    320,
-    180
-  ],
-  "frames": 12,
   "repeats": 3,
-  "cpu": {
-    "seconds_runs": [
-      0.08727740000176709,
-      0.08514880000075209,
-      0.08853740000267862
-    ],
-    "median_fps": 137.49263841220107,
-    "sha256": "c292dd3840cafec365216e04a154534e10ec9eacd9705b4fe54047ed59df67b7"
+  "memory_sampler": "psutil 6.0.0",
+  "cases": {
+    "1280x720/nodes-10": {
+      "startup_seconds": 0.039636800000153016,
+      "seconds_runs": [
+        0.04140610000467859,
+        0.04086990000359947,
+        0.03994210000382736
+      ],
+      "median_seconds": 0.04086990000359947,
+      "sha256": "7b81d4c72fc8591010695d3922d281f6d842f58fe9ed539325d4a44d062bd041",
+      "rss_bytes_after": 45101056
+    },
+    "1280x720/nodes-100": {
+      "startup_seconds": 0.046808599996438716,
+      "seconds_runs": [
+        0.04475749999983236,
+        0.04653880000114441,
+        0.047006400003738236
+      ],
+      "median_seconds": 0.04653880000114441,
+      "sha256": "502eaed2de8ce03a4d9a08f9e8f26efad4452d6f7352591434be987f5eba8da1",
+      "rss_bytes_after": 45367296
+    },
+    "1280x720/nodes-1000": {
+      "startup_seconds": 0.1035769000009168,
+      "seconds_runs": [
+        0.1040625999958138,
+        0.10333180000452558,
+        0.10121529999742052
+      ],
+      "median_seconds": 0.10333180000452558,
+      "sha256": "25f0d7b8a591219530840b000cd80222fba3163c8c2e8c33696cd00f9607fbd1",
+      "rss_bytes_after": 46182400
+    },
+    "1280x720/text": {
+      "seconds_runs": [
+        0.05497579999791924,
+        0.0556330000035814,
+        0.05633089999901131
+      ],
+      "median_seconds": 0.0556330000035814,
+      "rss_bytes_after": 46612480
+    },
+    "1920x1080/nodes-10": {
+      "startup_seconds": 0.0910301999974763,
+      "seconds_runs": [
+        0.08598039999924367,
+        0.08458370000153081,
+        0.08757229999901028
+      ],
+      "median_seconds": 0.08598039999924367,
+      "sha256": "5db9bd4d8d6d09500fd7c303f845abe73d65261828333ff9a869a2f8a1335d4d",
+      "rss_bytes_after": 50851840
+    },
+    "1920x1080/nodes-100": {
+      "startup_seconds": 0.08982029999606311,
+      "seconds_runs": [
+        0.09073139999964042,
+        0.0916538999954355,
+        0.09167229999729898
+      ],
+      "median_seconds": 0.0916538999954355,
+      "sha256": "b7502d5c1de4f776247c8695687891889a9a4cde875796d165350134c97644b9",
+      "rss_bytes_after": 50868224
+    },
+    "1920x1080/nodes-1000": {
+      "startup_seconds": 0.1503219000005629,
+      "seconds_runs": [
+        0.1549786999967182,
+        0.152471900000819,
+        0.15336139999999432
+      ],
+      "median_seconds": 0.15336139999999432,
+      "sha256": "f25366055ec97db53e7e73ada1ef87cc0c0789aa91041a9c9f02c1ffed3029d8",
+      "rss_bytes_after": 51036160
+    },
+    "1920x1080/text": {
+      "seconds_runs": [
+        0.13035600000148406,
+        0.12374829999316717,
+        0.1263115000037942
+      ],
+      "median_seconds": 0.1263115000037942,
+      "rss_bytes_after": 51396608
+    }
   },
-  "gpu_info": {
-    "available": true,
-    "vendor": "Intel",
-    "renderer": "Intel(R) Iris(R) Xe Graphics",
-    "version": "3.3.0 - Build 31.0.101.5081"
-  },
-  "gpu_upload": {
-    "seconds_runs": [
-      0.07523560000117868,
-      0.07209449999936623,
-      0.08255370000188123
+  "export": {
+    "backend": "cpu",
+    "encoder": "libx264",
+    "speed": "balanced",
+    "workers": 1,
+    "gpu": null,
+    "gpu_fallback": null,
+    "resize_probe_seconds": null,
+    "encoder_probes": [
+      {
+        "available": true,
+        "codec": "libx264"
+      }
     ],
-    "median_fps": 159.4989605959413,
-    "sha256": "5b149257cda9efe33861922e943b3c0f45233766c8871a682b2977dd65d8c30c"
+    "native_gpu_scenes": 0,
+    "seconds": 0.6314153999992413,
+    "frames": 72,
+    "fps": 114.02952794639869,
+    "verification": {
+      "width": 320,
+      "height": 240,
+      "avg_frame_rate": "12/1",
+      "nb_read_frames": "72",
+      "codec_name": "h264",
+      "pix_fmt": "yuv420p",
+      "seconds": 6.0,
+      "audio_streams": 0,
+      "decode": "ok"
+    },
+    "wall_seconds": 0.7248814999984461,
+    "rss_bytes_after": 51597312
+  },
+  "long_export": {
+    "backend": "cpu",
+    "encoder": "libx264",
+    "speed": "balanced",
+    "workers": 1,
+    "gpu": null,
+    "gpu_fallback": null,
+    "resize_probe_seconds": null,
+    "encoder_probes": [
+      {
+        "available": true,
+        "codec": "libx264"
+      }
+    ],
+    "native_gpu_scenes": 0,
+    "seconds": 5.074399500001164,
+    "frames": 1440,
+    "fps": 283.7774203626793,
+    "verification": {
+      "width": 320,
+      "height": 180,
+      "avg_frame_rate": "24/1",
+      "nb_read_frames": "1440",
+      "codec_name": "h264",
+      "pix_fmt": "yuv420p",
+      "seconds": 60.0,
+      "audio_streams": 0,
+      "decode": "ok"
+    },
+    "wall_seconds": 5.239213100001507,
+    "rss_bytes_before": 51597312,
+    "rss_bytes_after": 53788672,
+    "rss_bytes_peak_observed": 53788672,
+    "rss_sample_interval_ms": 10
+  },
+  "baseline": {
+    "version": "1.0.2",
+    "wheel_sha256": "4a8959fc2e4662ffe44cc0e04f6c09e618cb68518bc5c0243ba8ec4ea89be2b1",
+    "method": "Same matrix workload; --skip-demo --skip-long --max-nodes 10",
+    "python": "3.12.4",
+    "platform": "Windows-11-10.0.26100-SP0",
+    "cases": {
+      "1280x720/nodes-10": {
+        "startup_seconds": 2.639707800000906,
+        "seconds_runs": [
+          2.511372200000551,
+          2.478727899999285,
+          2.246938799999043
+        ],
+        "median_seconds": 2.478727899999285,
+        "sha256": "7b81d4c72fc8591010695d3922d281f6d842f58fe9ed539325d4a44d062bd041",
+        "rss_bytes_after": 44597248
+      },
+      "1280x720/text": {
+        "seconds_runs": [
+          0.05352400000083435,
+          0.06635359999927459,
+          0.0614620999986073
+        ],
+        "median_seconds": 0.0614620999986073,
+        "rss_bytes_after": 45047808
+      },
+      "1920x1080/nodes-10": {
+        "startup_seconds": 5.482425300000614,
+        "seconds_runs": [
+          6.010386500000095,
+          5.6651450999997905,
+          5.285883200000171
+        ],
+        "median_seconds": 5.6651450999997905,
+        "sha256": "5db9bd4d8d6d09500fd7c303f845abe73d65261828333ff9a869a2f8a1335d4d",
+        "rss_bytes_after": 49938432
+      },
+      "1920x1080/text": {
+        "seconds_runs": [
+          0.12779529999897932,
+          0.12479619999976421,
+          0.13177270000051067
+        ],
+        "median_seconds": 0.12779529999897932,
+        "rss_bytes_after": 50065408
+      }
+    }
+  },
+  "small_graph": {
+    "baseline": {
+      "version": "1.0.2",
+      "mode": "graph",
+      "python": "3.12.4",
+      "platform": "Windows-11-10.0.26100-SP0",
+      "dimensions": [
+        320,
+        180
+      ],
+      "repeats": 3,
+      "cases": {
+        "10": {
+          "seconds_runs": [
+            0.13716780000049766,
+            0.1211527000004935,
+            0.1323404999993727
+          ],
+          "median_seconds": 0.1323404999993727,
+          "sha256": "aac92d09a2eeec99198b6d623dff7a50be7e678cd8c8dd72ffa4376daf739b48"
+        },
+        "100": {
+          "seconds_runs": [
+            1.007428599999912,
+            0.7953767999997581,
+            0.7946256000004723
+          ],
+          "median_seconds": 0.7953767999997581,
+          "sha256": "b20fb631dd4167c4293c7b44d69b8c42d22362df3b5114a36c06ec88939a41e6"
+        },
+        "1000": {
+          "seconds_runs": [
+            7.480687099999159,
+            7.39182190000065,
+            7.692935999999463
+          ],
+          "median_seconds": 7.480687099999159,
+          "sha256": "06ac3dda8770bc4f1d9b422391d7447f44d1df24ce46364aae63a027a792a1f1"
+        }
+      }
+    },
+    "current": {
+      "version": "1.1.0rc5",
+      "mode": "graph",
+      "python": "3.12.4",
+      "platform": "Windows-11-10.0.26100-SP0",
+      "dimensions": [
+        320,
+        180
+      ],
+      "repeats": 3,
+      "cases": {
+        "10": {
+          "seconds_runs": [
+            0.0038454999994428363,
+            0.004112300000997493,
+            0.0030780000015511177
+          ],
+          "median_seconds": 0.0038454999994428363,
+          "sha256": "aac92d09a2eeec99198b6d623dff7a50be7e678cd8c8dd72ffa4376daf739b48"
+        },
+        "100": {
+          "seconds_runs": [
+            0.009091500000067754,
+            0.009536000001389766,
+            0.00894710000284249
+          ],
+          "median_seconds": 0.009091500000067754,
+          "sha256": "b20fb631dd4167c4293c7b44d69b8c42d22362df3b5114a36c06ec88939a41e6"
+        },
+        "1000": {
+          "seconds_runs": [
+            0.08576049999828683,
+            0.08671899999899324,
+            0.07658119999905466
+          ],
+          "median_seconds": 0.08576049999828683,
+          "sha256": "06ac3dda8770bc4f1d9b422391d7447f44d1df24ce46364aae63a027a792a1f1"
+        }
+      }
+    },
+    "scope": "320x180 render-only, 3 repeats, same Windows machine; equal frame SHA-256 for 10/100/1000 nodes"
+  },
+  "compatibility": {
+    "baseline": {
+      "version": "1.0.2",
+      "mode": "compat",
+      "python": "3.12.4",
+      "platform": "Windows-11-10.0.26100-SP0",
+      "ffmpeg": "ffmpeg version 2024-10-24-git-153a6dc8fa-full_build-www.gyan.dev Copyright (c) 2000-2024 the FFmpeg developers",
+      "dimensions": [
+        320,
+        180
+      ],
+      "repeats": 3,
+      "cases": {
+        "camera_clip": {
+          "seconds_runs": [
+            0.020440799999050796,
+            0.028875500000140164,
+            0.033837599999969825
+          ],
+          "median_seconds": 0.028875500000140164,
+          "sha256": "be73ad700a6d4c4e38017b0286b606fe9749371eccd8e027b6fdcfc283bc8aaa"
+        },
+        "text_blur_particles": {
+          "seconds_runs": [
+            0.03334340000037628,
+            0.04170290000001842,
+            0.03874869999890507
+          ],
+          "median_seconds": 0.03874869999890507,
+          "sha256": "427b352ea000b4b32a5713db3534c8530eaa38709b55090a84af536cbac2849d"
+        },
+        "deep_group": {
+          "seconds_runs": [
+            0.0993878000008408,
+            0.07693939999990107,
+            0.07923420000042825
+          ],
+          "median_seconds": 0.07923420000042825,
+          "sha256": "86b0faa775961837934dc8421f0c22d53751885058bfdac15421161c1f4e438a"
+        }
+      },
+      "transition_audio": {
+        "wall_seconds": 0.18120310000085738,
+        "verification": {
+          "width": 64,
+          "height": 48,
+          "avg_frame_rate": "10/1",
+          "nb_read_frames": "10",
+          "codec_name": "h264",
+          "pix_fmt": "yuv420p",
+          "seconds": 1.0,
+          "audio_streams": 1,
+          "decode": "ok"
+        }
+      }
+    },
+    "current": {
+      "version": "1.1.0rc5",
+      "mode": "compat",
+      "python": "3.12.4",
+      "platform": "Windows-11-10.0.26100-SP0",
+      "ffmpeg": "ffmpeg version 2024-10-24-git-153a6dc8fa-full_build-www.gyan.dev Copyright (c) 2000-2024 the FFmpeg developers",
+      "dimensions": [
+        320,
+        180
+      ],
+      "repeats": 3,
+      "cases": {
+        "camera_clip": {
+          "seconds_runs": [
+            0.023774599998432677,
+            0.023064599998178892,
+            0.024585200000728946
+          ],
+          "median_seconds": 0.023774599998432677,
+          "sha256": "be73ad700a6d4c4e38017b0286b606fe9749371eccd8e027b6fdcfc283bc8aaa"
+        },
+        "text_blur_particles": {
+          "seconds_runs": [
+            0.032047500000771834,
+            0.033917299999302486,
+            0.030196100000466686
+          ],
+          "median_seconds": 0.032047500000771834,
+          "sha256": "427b352ea000b4b32a5713db3534c8530eaa38709b55090a84af536cbac2849d"
+        },
+        "deep_group": {
+          "seconds_runs": [
+            0.029366799997660564,
+            0.03350449999925331,
+            0.030842500000289874
+          ],
+          "median_seconds": 0.030842500000289874,
+          "sha256": "86b0faa775961837934dc8421f0c22d53751885058bfdac15421161c1f4e438a"
+        }
+      },
+      "transition_audio": {
+        "wall_seconds": 0.16135919999942416,
+        "verification": {
+          "width": 64,
+          "height": 48,
+          "avg_frame_rate": "10/1",
+          "nb_read_frames": "10",
+          "codec_name": "h264",
+          "pix_fmt": "yuv420p",
+          "seconds": 1.0,
+          "audio_streams": 1,
+          "decode": "ok"
+        }
+      }
+    },
+    "scope": "Same installed-wheel workload, 320x180 render-only, 3 repeats; equal image hashes and full-decoded transition/audio export"
   }
 }

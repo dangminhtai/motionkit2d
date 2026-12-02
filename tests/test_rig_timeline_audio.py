@@ -178,9 +178,10 @@ class AudioTests(unittest.TestCase):
             video=Video([Scene('ACL',.2,lambda im,f:None)],width=40,height=40,fps=10)
             render(video,path)
             def dacl(file):
-                escaped=str(file).replace("'","''")
-                command=f"(Get-Acl -LiteralPath '{escaped}').Sddl"
-                return subprocess.check_output(['powershell.exe','-NoProfile','-Command',command],text=True).strip()
+                lines=subprocess.check_output(['icacls',str(file)],text=True).splitlines()
+                return (lines[0][len(str(file)):].strip(),
+                        *(line.strip() for line in lines[1:] if line.strip() and
+                          not line.startswith('Successfully processed')))
             self.assertEqual(dacl(path),dacl(probe),
                              'Export must inherit output ACL, not private staging ACL')
             self.assertEqual(verify(video,path)['decode'],'ok')

@@ -31,10 +31,13 @@ def check(folder):
         members=archive.getmembers(); prefix=members[0].name.split('/')[0]+'/'
         paths={m.name.removeprefix(prefix) for m in members}
         required={'docs/index.md','docs/guide.md','docs/verification.md',
-            'verification/tests.txt','verification/report.json','verification/benchmark.json',
-            'examples/classroom.py','tests/test_integration.py','tools/acceptance.py','tools/benchmark.py'}
+            'verification/tests.txt','verification/baseline.txt','verification/report.json',
+            'verification/benchmark.json','verification/speech_vi.json',
+            'verification/speech_vi.mp3',
+            'examples/classroom.py','examples/integrated.py','tests/test_integration.py',
+            'tools/acceptance.py','tools/benchmark.py','tools/preview_browser_smoke.py'}
         if not required<=paths: raise ValueError(f'Missing source files: {sorted(required-paths)}')
-        for name in ('report.json','tests.txt','benchmark.json'):
+        for name in ('report.json','tests.txt','baseline.txt','benchmark.json'):
             member=archive.extractfile(prefix+'verification/'+name)
             if member is None or member.read()!=(ROOT/'verification'/name).read_bytes():
                 raise ValueError(f'Stale source-distribution evidence: {name}')
@@ -46,6 +49,9 @@ def check(folder):
         if any(p in forbidden or p.startswith('.env') or p=='__pycache__' or p.endswith(('.pyc','.pyo')) for p in parts):
             raise ValueError(f'Private/generated archive member: {name}')
     report_path=ROOT/'verification/report.json'
+    for name in ('report.json','tests.txt','baseline.txt','benchmark.json'):
+        if b'\r\n' in (report_path.parent/name).read_bytes():
+            raise ValueError(f'Verification must use LF bytes: {name}')
     report=json.loads(report_path.read_text(encoding='utf-8'))
     if report['version']!=metadata['Version']: raise ValueError('Package and verification version mismatch')
     for name,digest in report['evidence_sha256'].items():

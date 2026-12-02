@@ -1,7 +1,7 @@
 # MotionKit2D
 
 Python tools for procedural 2D animation: characters, scene graphs, cameras,
-anchored props, animated text, audio mixing and H.264 video export.
+anchored props, browser preview, timed text, audio mixing, H.264 and alpha export.
 
 [Repository](https://github.com/dangminhtai/motionkit2d) |
 [Documentation](https://github.com/dangminhtai/motionkit2d/blob/main/docs/index.md) |
@@ -15,8 +15,8 @@ for video export, audio processing and media verification.
 
 ```shell
 python -m pip install motionkit2d
-# Optional OpenGL support and font glyph checks:
-python -m pip install "motionkit2d[gpu,quality]"
+# Optional OpenGL, font glyph checks and offline speech alignment:
+python -m pip install "motionkit2d[gpu,quality,speech]"
 ```
 
 ## Run an animation
@@ -45,25 +45,29 @@ python -m motionkit2d demo.py --verify --output demo.mp4
 | Characters | CharacterBuilder, Face, Action, Character.perform |
 | Scenes and cameras | Node, SceneGraph, Camera2D; separate world/HUD roots |
 | Props | Asset, Registry, Prop, Attachment and named anchors |
+| Interactions | Choreography with contact-checked pick-up, hand-off and release |
 | Spatial layout | Rect, SafeZone, fit, arrange, find_path, MotionPath |
 | Animation | Track, Emitter, morph_polygon, Ballistic, spring |
-| Typography | AnimatedText, NFC/wrapping/shrinking, stroke, subtitle timing |
+| Typography | AnimatedText, WordTiming, reviewed JSON timestamps, optional Whisper adapter |
 | Audio | AudioCue, mix_audio, BeatTrack, loudness, normalize_audio |
 | Data | JSON manifests, includes, preset files, preflight |
 | Quality checks | Full decode, bounds, reading time, clipping, pixel heuristics |
+| Preview | `python -m motionkit2d project.py --preview` on loopback |
+| Output | MP4/H.264, RGBA PNG sequence, WebM VP9 alpha |
 
 ## Limits
 
-- Characters and social/object actions are procedural gestures. The caller must
-  stage contact, partner placement and object transfers; there is no acting planner.
+- Characters and social/object actions are procedural gestures. Choreography
+  checks hand/prop contact and continuity; the caller positions actors. There
+  is no acting planner.
 - Polygon morph requires corresponding vertices. Physics includes ballistics,
   ground bounce and springs, not a general rigid-body solver.
-- Attachment freezes its transform on release. Falling motion requires a separate
-  trajectory or physics model.
-- Native GPU drawing requires gpu_paint. Scene graphs and Pillow callbacks raster
-  on CPU; GPU upload/downsample does not convert Pillow code into shaders.
-- SpeechSynthesizer accepts a caller-configured provider. No voice model or forced
-  alignment is bundled. Beat/BPM detection is an onset heuristic.
+- Attachment freezes on release; Choreography offers deterministic ballistic release.
+- Native GPU drawing supports `gpu_paint` and opt-in SceneGraph built-in drawables.
+  Arbitrary Pillow callbacks, clips and effects still raster on CPU before upload.
+- Whisper word timestamps require an optional local model and are predictions,
+  not guaranteed forced alignment. Beat/BPM detection is an onset heuristic.
+- WebM VP9 alpha needs FFmpeg with libvpx; audio uses Opus.
 - QC may flag intentional cuts/black frames. PASS covers implemented technical
   checks and does not certify artistic quality or flash safety.
 

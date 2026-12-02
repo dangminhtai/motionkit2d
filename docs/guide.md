@@ -7,8 +7,17 @@
 - Tất cả motion/particle/physics sampling là hàm của t; đọc frame ngược/ngẫu nhiên
   không được làm đổi kết quả. Physics bounce replay bước cố định từ trạng thái đầu.
 - Scene callbacks vẫn là escape hatch. SceneGraph là optional, không yêu cầu chuyển
-  project cũ. Painter/text local raster bị cắt tại viewport trước transform;
-  Character/Prop/Attachment được vẽ trực tiếp bằng transform cuối.
+  project cũ. Trong SceneGraph, painter dùng các helper `draw.rect`, `draw.line`,
+  `draw.oval`, `draw.polygon`, `draw.text` và `draw.paste` nhận tọa độ local; vùng
+  raster bao phủ phần viewport nhìn thấy sau transform. Character/Prop/Attachment
+  được vẽ trực tiếp bằng transform cuối. Callback thao tác Pillow trực tiếp
+  (`ImageDraw`, đọc pixel, filter hoặc phụ thuộc `image.size`) chưa có hợp đồng
+  tọa độ local mới. Đặt `Node(..., painter_mode='legacy')` để giữ ảnh Pillow
+  cỡ viewport và cách vẽ cũ; phần nằm ngoài ảnh vẫn bị clip trước transform.
+  Chuyển sang helper hoặc drawable có bounds khi cần tránh clipping.
+  `Node.bounds` trên leaf dùng helper là vùng nội dung local đáng tin cậy; renderer
+  chỉ raster/composite phần bounds cắt viewport, nới 2 design pixel. Nội dung
+  nằm ngoài bounds có thể bị cắt, nên bounds phải bao đủ cả nét vẽ.
 - Manifest runtime giữ schema_version **1** (integer); engine v1 không đổi schema lên 1.0.
   API JSON version độc lập package version. Unknown field/cycle/NaN bị reject.
 - Trong series 1.x giữ tên và positional arguments hiện hữu. Thay đổi breaking cần
@@ -34,6 +43,62 @@ python tools/package_release.py
 thu kỹ thuật; cảnh đen/cut có chủ ý vẫn có thể bị heuristic báo lỗi. Chưa có bounds
 hoặc graph không thể kiểm thì không đánh PASS cho kiểm đó. QC không thay creative review.
 
+## Timed karaoke and alpha output
+
+`WordTiming(text, start, end, source='provided')` uses seconds relative to
+`AnimatedText.start`. Set `source='reviewed'` after manual checking; other
+labels are `provided`, `whisper`, `tts` and `estimated`. Pass intervals as
+`word_timings` to a karaoke `AnimatedText`, or load the JSON list with
+`load_word_timings(path)`. The words must match the text in
+order and the intervals cannot overlap. Without intervals, karaoke still uses
+the older estimated equal spacing; it is not word alignment.
+`WhisperWordAligner(model='base', language='vi').align(audio, transcript)` is an
+optional offline adapter using a locally available OpenAI Whisper model. It
+returns predicted word intervals only when recognized words match the supplied
+transcript; review the timing before publishing subtitles. The
+[Vietnamese audio sample](../verification/speech_vi.mp3) and
+[provider word boundaries](../verification/speech_vi.json) show the expected
+input format. They are TTS metadata, not manually audited phonetic boundaries.
+Whisper's
+`word_timestamps=True` is documented in its [transcribe implementation](https://github.com/openai/whisper/blob/main/whisper/transcribe.py).
+
+For transparent frames, construct `Video(..., alpha=True,
+background=(0, 0, 0, 0))`. `save_png_sequence(video, directory)` retains RGBA
+and accepts odd dimensions. `render_alpha(video, path.webm)` encodes VP9 alpha;
+`verify_alpha(video, path.webm)` decodes with `libvpx-vp9` and compares every
+alpha frame with the source. VP9/yuva420p requires even dimensions. MP4/H.264
+rejects an alpha video rather than discarding transparency. WebM alpha mixes
+`AudioCue` tracks into Opus and verifies the audio decode.
+
+CLI: `--png-sequence` writes a new directory; `--alpha-webm` writes VP9 WebM.
+
+`Video.frame(index, backend='gpu')` returns the same GPU renderer output used
+by export. `save_frame`, `storyboard` and `frame_strip` accept the same backend;
+the CLI `--backend` applies to these modes. GPU readback currently returns RGB,
+so alpha projects require the CPU frame path. A scene without `gpu_paint` still
+uploads its CPU painter to the GPU; it is not native GPU drawing.
+`SceneGraph(..., gpu_native=True)` can render built-in Character/Prop style
+drawables from the same graph on GPU when nodes have full opacity and no clip
+or effect. The capability check happens before painting; unsupported frames
+use CPU raster/upload. Arbitrary Pillow callbacks still use CPU. Complex
+transitions composite frames read from the selected GPU backend.
+The export report distinguishes `gpu_native_scene_paints` from
+`gpu_raster_scene_uploads`; `gpu_scene_fallback` names the CPU upload path when
+used. A configured native graph may still upload a frame if its content needs
+clip, opacity, text or effects. `examples/integrated.py` exercises that path.
+
+`python -m motionkit2d project.py --preview` serves a browser preview on
+`127.0.0.1` with play, frame seek, scene selection, bounds/anchor overlay and
+manual reload. The page displays the selected backend, actual rendered frame
+size, timeline fps, per-frame render time and cache hits. CSS may scale the
+image in the browser; the server renders at the video's full resolution. The project runs in a
+separate worker process. When a reload has a syntax error, the last valid
+project remains available and the error appears in the preview. File changes
+to the project trigger reload. Python projects can declare
+`PREVIEW_ASSETS = ['assets/photo.png']` to watch additional files. Reload
+re-executes the project file and local imported Python modules. The frame
+cache is limited to 64 MiB. Anchor markers cover built-in characters and props.
+
 ## Spatial / choreography
 
 ```python
@@ -48,6 +113,18 @@ Navigation là A* bốn hướng, endpoint trên grid, obstacle đóng và có c
 Không tự gọi pathfinding khi move_to; caller quyết định vùng và footprint.
 `align`/`contain` trả Transform, không âm thầm sửa node; `collisions(graph,t)` trả
 cặp AABB giao nhau, kể cả quan hệ group/child; caller lọc collision layer theo nhu cầu.
+
+`Choreography(prop)` tạo một drawable duy nhất cho prop: `pick_up(actor, at=...)`,
+`hand_over(other, at=...)`, `place(at=...)` hoặc `release(at=..., gravity=...)`.
+Các sự kiện kiểm tra tiếp xúc và transform liên tục; vị trí/velocity thả lấy từ
+world transform của người đang giữ. Sampling theo thời gian độc lập thứ tự frame.
+`approach(actor, path)` dùng `Character.move_to` và `MotionPath` có sẵn. Xem
+`examples/interactions.py` để chạy ba tình huống đầy đủ.
+`examples/integrated.py` kết hợp camera, tương tác prop, karaoke có timestamp,
+preview và export trong cùng một `VIDEO`.
+`Attachment(..., preserve_world=True)` giữ scale/rotation/flip của prop tại
+thời điểm gắn rồi theo transform của target; mặc định cũ vẫn dùng transform
+tương đối của child.
 
 ## Animation / particles / physics
 
@@ -85,7 +162,8 @@ measurement None và normalize báo lỗi. TTS: `SpeechSynthesizer(provider)` g�
 `provider(text, temporary_wav_path, **options)`. Provider phải ghi PCM WAV hợp lệ;
 engine kiểm trước khi publish atomic. Core không tự chọn giọng, gọi mạng hay lấy key.
 BeatTrack dùng time của BeatMap làm keyframe. Onset/BPM estimator vẫn là heuristic;
-chưa có speech recognition/forced alignment. Karaoke mặc định chia thời gian hold.
+Whisper là adapter nhận dạng tùy chọn, trả mốc dự đoán khi transcript khớp.
+Karaoke chỉ chia đều thời gian hold khi không có `word_timings`.
 
 ## Manifest và preset
 

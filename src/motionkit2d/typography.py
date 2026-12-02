@@ -1,6 +1,9 @@
 """Animated text, word timings and reading-time estimates, normalized to NFC."""
 from dataclasses import dataclass
+import json
+import re
 from math import ceil, isfinite
+from pathlib import Path
 from unicodedata import normalize, combining
 
 from PIL import Image
@@ -28,6 +31,59 @@ class Subtitle:
     content: str
     start: float
     end: float
+
+
+@dataclass(frozen=True)
+class WordTiming:
+    """Word interval in seconds relative to the text start, with origin label."""
+    text: str
+    start: float
+    end: float
+    source: str = 'provided'
+
+    def __post_init__(self):
+        if not isinstance(self.text,str) or not self.text.strip():
+            raise ValueError('Word timing needs text')
+        if not all(isfinite(v) for v in (self.start,self.end)) or self.start<0 or self.end<=self.start:
+            raise ValueError('Word timing needs a finite positive interval')
+        if self.source not in {'provided','reviewed','whisper','tts','estimated'}:
+            raise ValueError('Unknown word timing source')
+        object.__setattr__(self,'text',normalize('NFC',self.text))
+
+
+def load_word_timings(path):
+    """Load reviewed word intervals from a JSON list of text/start/end records."""
+    records=json.loads(Path(path).read_text(encoding='utf-8'))
+    if not isinstance(records,list) or not records:
+        raise ValueError('Word timing file must contain a nonempty list')
+    if any(not isinstance(record,dict) or
+           not {'text','start','end'}<=set(record) or
+           set(record)-{'text','start','end','source'} for record in records):
+        raise ValueError('Each word timing needs text, start, end and optional source')
+    return tuple(WordTiming(**record) for record in records)
+
+
+class WhisperWordAligner:
+    """Optional ASR word timestamps; reject audio/transcript mismatches."""
+    def __init__(self,*,model='base',language=None,device='cpu'):
+        self.model,self.language,self.device=model,language,device
+
+    def align(self,audio,transcript):
+        if not Path(audio).is_file(): raise FileNotFoundError(audio)
+        try: import whisper
+        except ImportError as error:
+            raise ImportError('Install motionkit2d[speech] for Whisper alignment') from error
+        words=normalize('NFC',transcript).split()
+        if not words: raise ValueError('Transcript must contain words')
+        model=whisper.load_model(self.model,device=self.device)
+        result=model.transcribe(str(audio),language=self.language,
+                                word_timestamps=True,fp16=self.device!='cpu',temperature=0)
+        detected=[word for segment in result['segments'] for word in segment.get('words',())]
+        clean=lambda value:re.sub(r'[^\w]+','',normalize('NFC',value).casefold())
+        if len(detected)!=len(words) or any(clean(a['word'])!=clean(b) for a,b in zip(detected,words)):
+            raise ValueError('Whisper recognition differs from the supplied transcript; review timestamps manually')
+        return tuple(WordTiming(word,float(item['start']),float(item['end']),'whisper')
+                     for word,item in zip(words,detected))
 
 
 def subtitle_timing(content,*,start=0,words_per_minute=180,words_per_line=7):
@@ -59,12 +115,22 @@ class AnimatedText:
     highlight: str = '#F9C54C'
     stroke: int = 0
     stroke_color: str = '#172033'
+    word_timings: tuple[WordTiming,...] | None = None
 
     def __post_init__(self):
         if self.preset not in {'fade','typewriter','word','karaoke','kinetic_slam','ghost_echo'}:
             raise ValueError('Unknown text preset')
         if not all(isfinite(v) and v>=0 for v in (self.enter,self.hold,self.exit,self.start,self.stroke)) or self.duration<=0:
             raise ValueError('Invalid text timing/stroke')
+        if self.word_timings is not None:
+            timings=tuple(self.word_timings)
+            words=normalize('NFC',self.content).split()
+            if (len(timings)!=len(words) or any(not isinstance(item,WordTiming) for item in timings)
+                or [item.text for item in timings]!=words
+                or any(a.end>b.start for a,b in zip(timings,timings[1:]))
+                or any(item.end>self.duration for item in timings)):
+                raise ValueError('Word timings must match content and fit without overlap')
+            object.__setattr__(self,'word_timings',timings)
         self.block()  # Reject overflow before rendering.
 
     @property
@@ -94,7 +160,11 @@ class AnimatedText:
         art=Image.new('RGBA',image.size)
         d=draw.draw(art); word_index=0
         visible_lines=visible.split('\n')
-        words=content.split(); active=min(max(0,len(words)-1),int(max(0,elapsed-self.enter)/max(.001,self.hold)*len(words)))
+        words=content.split()
+        if self.word_timings is not None:
+            active=sum(item.start<=elapsed for item in self.word_timings)-1
+        else:
+            active=min(max(0,len(words)-1),int(max(0,elapsed-self.enter)/max(.001,self.hold)*len(words)))
         face=draw.font(block.size,self.font)
         for row,line in enumerate(block.lines):
             shown=(visible_lines[row] if row<len(visible_lines) else '') if self.preset in {'typewriter','word'} else line

@@ -1,6 +1,6 @@
 import unittest
 
-from motionkit2d import Key, Scene, Track, Transition, Video, assets, draw, effects, tween
+from motionkit2d import Key, Scene, Track, Transition, Video, assets, draw, effects, tween, render
 from PIL import Image, ImageChops
 
 
@@ -11,6 +11,14 @@ def fill(color):
 
 
 class MotionKitTests(unittest.TestCase):
+    def test_rgba_crossfade_keeps_straight_color_at_half_alpha(self):
+        video=Video([Scene('clear',1,fill((0,0,0,0))),
+                     Scene('red',1,fill((255,0,0,255)),Transition('crossfade',.3))],
+                    width=32,height=32,fps=10,background=(0,0,0,0),alpha=True)
+        red,green,blue,alpha=video.frame(11).getpixel((16,16))
+        self.assertEqual((red,green,blue),(255,0,0))
+        self.assertTrue(127<=alpha<=128)
+
     def test_keyframes(self):
         track=Track(Key(0,(10,20),'linear'),Key(2,(30,60)),Key(3,(40,60)))
         self.assertEqual(track(-1),(10,20))
@@ -34,8 +42,10 @@ class MotionKitTests(unittest.TestCase):
                 self.assertNotEqual(film.frame(12).tobytes(),film.frame(14).tobytes())
         with self.assertRaises(ValueError):
             Video((Scene('premature',1,fill('#ffffff'),Transition()),))
-        with self.assertRaises(ValueError):
-            Video((Scene('odd',1,fill('#ffffff')),),width=1001)
+        odd=Video((Scene('odd',1,fill('#ffffff')),),width=1001)
+        self.assertEqual(odd.frame(0).size,(1001,576))
+        with self.assertRaisesRegex(ValueError,'even dimensions'):
+            render(odd,'output/odd.mp4')
 
     def test_native_portrait_and_random_access(self):
         def paint(im,frame):

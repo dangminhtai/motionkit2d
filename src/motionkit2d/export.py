@@ -46,6 +46,10 @@ def render(video, path, *, crf=18, audio=None, progress=None, backend='auto',
     """
     started=perf_counter()
     path=Path(path)
+    if video.alpha:
+        raise ValueError('MP4/H.264 cannot preserve alpha; use save_png_sequence')
+    if video.width%2 or video.height%2:
+        raise ValueError('MP4/yuv420p requires even dimensions')
     if path.suffix.lower()!='.mp4':
         raise ValueError('H.264 output must have an .mp4 extension')
     if not 0<=crf<=51:
@@ -68,7 +72,8 @@ def render(video, path, *, crf=18, audio=None, progress=None, backend='auto',
     gpu=None
     gpu_reason=None
     resize_probe=None
-    native=any(scene.gpu_paint is not None for scene in video.scenes)
+    native=any(scene.gpu_paint is not None or getattr(scene.paint,'gpu_native',False)
+               for scene in video.scenes)
     if backend=='auto' and count>1:
         gpu_reason='Parallel legacy workers resize on CPU to avoid high-resolution IPC and GPU uploads'
     elif backend!='cpu':
@@ -89,8 +94,12 @@ def render(video, path, *, crf=18, audio=None, progress=None, backend='auto',
     details={'backend':'gpu' if gpu else 'cpu','encoder':codec,'speed':speed,
              'workers':count,'gpu':gpu.device.info if gpu else None,
              'gpu_fallback':gpu_reason,'resize_probe_seconds':resize_probe,'encoder_probes':attempts,
-             'native_gpu_scenes':sum(scene.gpu_paint is not None for scene in video.scenes) if gpu else 0}
+             'native_gpu_scenes':sum(scene.gpu_paint is not None or getattr(scene.paint,'gpu_native',False)
+                                      for scene in video.scenes) if gpu else 0}
     if report is not None: report.update(details)
+    if gpu is not None:
+        gpu.native_scene_paints=0
+        gpu.raster_scene_uploads=0
     cmd=[ffmpeg,'-hide_banner','-loglevel','error','-y','-f','rawvideo',
          '-pix_fmt','rgb24','-s',f'{video.width}x{video.height}','-r',str(video.fps),'-i','pipe:0']
     if not cues:
@@ -99,7 +108,8 @@ def render(video, path, *, crf=18, audio=None, progress=None, backend='auto',
         for cue in cues:
             cmd+=['-i',str(cue.path)]
         cmd+=['-filter_complex',';'.join(filters),'-map','0:v:0','-map','[mix]',
-              '-c:a','aac','-b:a','192k','-t',f'{video.seconds:.9f}']
+              '-c:a','aac','-b:a','192k','-t',f'{video.seconds:.9f}',
+              '-shortest']
     cmd+=[*encoder_options(codec,crf,speed),'-pix_fmt','yuv420p',
           '-vf','scale=out_color_matrix=bt709','-colorspace','bt709',
           '-color_primaries','bt709','-color_trc','bt709','-movflags','+faststart']
@@ -110,10 +120,96 @@ def render(video, path, *, crf=18, audio=None, progress=None, backend='auto',
             frame_source=parallel_frames(video,project_path,count,raw=bool(gpu))
         else:
             frame_source=(gpu.frame(i) if gpu else video.frame(i).tobytes() for i in range(video.frame_count))
-        return _stream(video,path,cmd,frame_source,gpu if count>1 else None,progress,report,started)
+        output=_stream(video,path,cmd,frame_source,gpu if count>1 else None,progress,report,started)
+        if report is not None and gpu is not None:
+            report.update(gpu_native_scene_paints=gpu.native_scene_paints,
+                          gpu_raster_scene_uploads=gpu.raster_scene_uploads,
+                          gpu_scene_fallback=('CPU raster/upload for unsupported scene content'
+                                              if gpu.raster_scene_uploads else None))
+        return output
     finally:
         if frame_source is not None: frame_source.close()
         if gpu is not None: gpu.close()
+
+
+def save_png_sequence(video,path):
+    """Write all frames as numbered PNGs; retain RGBA when video.alpha is true."""
+    path=Path(path)
+    path.parent.mkdir(parents=True,exist_ok=True)
+    if path.exists(): raise FileExistsError(path)
+    draft=Path(tempfile.mkdtemp(prefix='.motionkit-frames-',dir=path.parent))
+    try:
+        digits=max(4,len(str(video.frame_count-1)))
+        for index in range(video.frame_count):
+            video.frame(index).save(draft/f'{index:0{digits}d}.png',format='PNG')
+        draft.replace(path)
+    finally:
+        if draft.exists(): shutil.rmtree(draft)
+    return path
+
+
+def render_alpha(video,path):
+    """Encode RGBA frames as VP9 WebM; requires an alpha-capable VP9 decoder."""
+    path=Path(path)
+    if not video.alpha or path.suffix.lower()!='.webm':
+        raise ValueError('VP9 alpha requires Video(alpha=True) and a .webm path')
+    if video.width%2 or video.height%2:
+        raise ValueError('VP9/yuva420p requires even dimensions')
+    path.parent.mkdir(parents=True,exist_ok=True)
+    ffmpeg=_binary('ffmpeg')
+    command=[ffmpeg,'-hide_banner','-loglevel','error','-y','-f','rawvideo',
+             '-pix_fmt','rgba','-s',f'{video.width}x{video.height}',
+             '-r',str(video.fps),'-i','pipe:0']
+    cues=list(video.audio)
+    if any(Path(cue.path).resolve()==path.resolve() for cue in cues):
+        raise ValueError('Audio source and video output must be different files')
+    if cues:
+        from .audio import audio_filters
+        filters=audio_filters(cues,video.seconds)
+        for cue in cues: command+=['-i',str(cue.path)]
+        command+=['-filter_complex',';'.join(filters),'-map','0:v:0',
+                  '-map','[mix]','-c:a','libopus','-b:a','192k',
+                  '-t',f'{video.seconds:.9f}','-shortest']
+    else: command+=['-map','0:v:0','-an']
+    command+=['-c:v','libvpx-vp9',
+             '-pix_fmt','yuva420p','-auto-alt-ref','0','-b:v','0',
+             '-crf','18','-f','webm']
+    return _stream(video,path,command,
+                   (video.frame(i).tobytes() for i in range(video.frame_count)),
+                   None,None,None,perf_counter())
+
+
+def verify_alpha(video,path,*,tolerance=8):
+    """Decode every VP9 frame with libvpx and compare its alpha to the source."""
+    import numpy as np
+    if not video.alpha: raise ValueError('Alpha verification requires Video(alpha=True)')
+    info=json.loads(subprocess.check_output([_binary('ffprobe'),'-v','error',
+        '-count_frames','-show_streams','-of','json',str(path)]))
+    tracks=info['streams']
+    videos=[item for item in tracks if item.get('codec_type')=='video']
+    sounds=[item for item in tracks if item.get('codec_type')=='audio']
+    if (len(videos)!=1 or len(sounds)!=int(bool(video.audio)) or len(tracks)!=1+len(sounds)
+        or videos[0].get('codec_name')!='vp9' or videos[0].get('nb_read_frames')!=str(video.frame_count)):
+        raise ValueError('Unexpected VP9 stream or frame count')
+    command=[_binary('ffmpeg'),'-v','error','-xerror','-c:v','libvpx-vp9',
+             '-i',str(path),'-f','rawvideo','-pix_fmt','rgba','pipe:1']
+    size=video.width*video.height*4
+    with subprocess.Popen(command,stdout=subprocess.PIPE,stderr=subprocess.PIPE) as decoder:
+        for index in range(video.frame_count):
+            data=decoder.stdout.read(size)
+            if len(data)!=size:
+                decoder.kill(); raise ValueError(f'VP9 alpha decode stopped at frame {index}')
+            observed=np.frombuffer(data,dtype=np.uint8).reshape(-1,4)[:,3].astype(np.int16)
+            expected=np.asarray(video.frame(index),dtype=np.uint8).reshape(-1,4)[:,3].astype(np.int16)
+            if np.max(np.abs(observed-expected))>tolerance:
+                decoder.kill(); raise ValueError(f'VP9 alpha differs at frame {index}')
+        if decoder.stdout.read(1) or decoder.wait()!=0:
+            raise ValueError('Unexpected VP9 decode output')
+    if sounds:
+        subprocess.run([_binary('ffmpeg'),'-v','error','-xerror','-i',str(path),
+                        '-map','0:a:0','-f','null','-'],check=True)
+    return {'codec':'vp9','frames':video.frame_count,'alpha_decode':'ok',
+            'audio_streams':len(sounds),'tolerance':tolerance}
 
 
 def _stream(video,path,cmd,frames,gpu,progress,report,started):
@@ -122,7 +218,7 @@ def _stream(video,path,cmd,frames,gpu,progress,report,started):
     # desktop user when encoding under a different (e.g. sandbox) account.
     # Create the staging file directly in the destination so it inherits the
     # same permissions as ordinary files there; retain atomic publication.
-    draft=path.parent/f'.motionkit-{uuid4().hex}.mp4'
+    draft=path.parent/f'.motionkit-{uuid4().hex}{path.suffix}'
     with draft.open('xb'):
         pass
     try:
@@ -137,9 +233,15 @@ def _stream(video,path,cmd,frames,gpu,progress,report,started):
                     if progress:
                         progress(index+1,video.frame_count)
                 encoder.stdin.close()
-                failed=encoder.wait()
+                failed=encoder.wait(timeout=max(60,video.seconds*4))
             except BrokenPipeError:
-                failed=encoder.wait()
+                failed=encoder.wait(timeout=max(60,video.seconds*4))
+            except subprocess.TimeoutExpired as error:
+                encoder.kill()
+                encoder.wait()
+                errors.seek(0)
+                reason=errors.read().decode(errors='replace').strip()
+                raise RuntimeError(f'FFmpeg did not finish after its input closed: {reason}') from error
             except BaseException:
                 encoder.kill()
                 encoder.wait()
@@ -157,14 +259,14 @@ def _stream(video,path,cmd,frames,gpu,progress,report,started):
     return path
 
 
-def save_frame(video,index,path):
+def save_frame(video,index,path,*,backend='cpu'):
     path=Path(path)
     path.parent.mkdir(parents=True,exist_ok=True)
-    video.frame(index).save(path,format='PNG')
+    video.frame(index,backend=backend).save(path,format='PNG')
     return path
 
 
-def frame_strip(video,indices,path,*,columns=5,tile_width=240):
+def frame_strip(video,indices,path,*,columns=5,tile_width=240,backend='cpu'):
     """Captioned arbitrary frames, including consecutive release frames."""
     indices=tuple(indices)
     if not indices or columns<1 or tile_width<40:
@@ -175,7 +277,7 @@ def frame_strip(video,indices,path,*,columns=5,tile_width=240):
     painter=ImageDraw.Draw(board)
     for i,index in enumerate(indices):
         x,y=(i%columns)*tile_width,(i//columns)*(h+28)
-        board.paste(video.frame(index).resize((tile_width,h)),(x,y))
+        board.paste(video.frame(index,backend=backend).resize((tile_width,h)),(x,y))
         painter.text((x+6,y+h+4),f'f{index} | {index/video.fps:.3f}s',font=font(7,'sans'),fill='white')
     path=Path(path)
     path.parent.mkdir(parents=True,exist_ok=True)
@@ -183,7 +285,7 @@ def frame_strip(video,indices,path,*,columns=5,tile_width=240):
     return path
 
 
-def storyboard(video,path,*,columns=3,tile_width=360):
+def storyboard(video,path,*,columns=3,tile_width=360,backend='cpu'):
     """Save one captioned thumbnail per scene."""
     if columns<1 or tile_width<120:
         raise ValueError('Storyboard requires positive columns and tile_width >= 120')
@@ -200,7 +302,7 @@ def storyboard(video,path,*,columns=3,tile_width=360):
     for i,(index,name) in enumerate(items):
         x=margin+(i%columns)*(tile_width+gap)
         y=margin+(i//columns)*(tile_height+caption+gap)
-        tile=video.frame(index).resize((tile_width,tile_height),Image.Resampling.LANCZOS)
+        tile=video.frame(index,backend=backend).resize((tile_width,tile_height),Image.Resampling.LANCZOS)
         board.paste(tile,(x,y))
         label=f'{index/video.fps:05.2f}s  ·  {name}'
         if face.getlength(label)>tile_width:

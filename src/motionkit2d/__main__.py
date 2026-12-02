@@ -5,7 +5,7 @@ from pathlib import Path
 import runpy
 import sys
 
-from . import Video, render, save_frame, storyboard, verify, frame_strip, catalog, gpu_info
+from . import Video, render, render_alpha, save_png_sequence, save_frame, storyboard, verify, frame_strip, catalog, gpu_info
 
 
 def main():
@@ -29,6 +29,9 @@ def main():
     mode.add_argument('--quality',action='store_true',help='QC rendered source frames; exit 1 FAIL, 2 INCOMPLETE')
     parser.add_argument('--qc-video',type=Path,help='Decode this MP4 for --quality instead of rendering source frames')
     mode.add_argument('--strip',help='Consecutive frame interval START:STOP (exclusive)')
+    mode.add_argument('--png-sequence',action='store_true',help='Write all frames as PNG files in a new directory')
+    mode.add_argument('--alpha-webm',action='store_true',help='Encode RGBA frames as VP9 WebM')
+    mode.add_argument('--preview',action='store_true',help='Serve a loopback browser preview with project reload')
     args=parser.parse_args()
     if args.devices:
         from .export import _binary
@@ -46,9 +49,13 @@ def main():
     if args.expect_audio and not args.verify:
         parser.error('--expect-audio is only used with --verify')
     if args.qc_video and not args.quality: parser.error('--qc-video requires --quality')
-    if args.audio and any((args.frame is not None,args.storyboard,args.verify,args.strip)):
+    if args.audio and any((args.frame is not None,args.storyboard,args.verify,args.strip,args.png_sequence,args.alpha_webm)):
         parser.error('--audio is only used when rendering MP4')
     project_path=args.project.resolve()
+    if args.preview:
+        from .preview import serve_preview
+        serve_preview(project_path,backend='cpu' if args.backend=='auto' else args.backend)
+        return
     if project_path.suffix.lower()=='.json':
         from .compiler import load_manifest, ManifestError
         try: video=load_manifest(project_path)
@@ -78,9 +85,9 @@ def main():
         print(json.dumps(result,indent=2))
         return
     if args.frame is not None:
-        result=save_frame(video,args.frame,args.output or base.with_name(f'{base.name}_{args.frame:04d}.png'))
+        result=save_frame(video,args.frame,args.output or base.with_name(f'{base.name}_{args.frame:04d}.png'),backend=args.backend)
     elif args.storyboard:
-        result=storyboard(video,args.output or base.with_name(f'{base.name}_storyboard.png'))
+        result=storyboard(video,args.output or base.with_name(f'{base.name}_storyboard.png'),backend=args.backend)
     elif args.verify:
         result=verify(video,args.output or base.with_suffix('.mp4'),audio=args.expect_audio or bool(video.audio))
         print(json.dumps(result,indent=2))
@@ -92,7 +99,11 @@ def main():
                 raise ValueError
         except ValueError:
             parser.error('--strip requires 0 <= START < STOP <= frame_count')
-        result=frame_strip(video,range(start,stop),args.output or base.with_name(f'{base.name}_strip.png'))
+        result=frame_strip(video,range(start,stop),args.output or base.with_name(f'{base.name}_strip.png'),backend=args.backend)
+    elif args.png_sequence:
+        result=save_png_sequence(video,args.output or base.with_name(f'{base.name}_frames'))
+    elif args.alpha_webm:
+        result=render_alpha(video,args.output or base.with_suffix('.webm'))
     else:
         try:
             workers='auto' if args.workers=='auto' else int(args.workers)

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "motionkit2d"
-version = "1.0.2"
+version = "1.1.0rc5"
 description = "Deterministic 2D motion graphics from Python scenes"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -19,6 +19,7 @@ Verification = "https://github.com/dangminhtai/motionkit2d/blob/main/docs/verifi
 [project.optional-dependencies]
 gpu = ["moderngl>=5.12,<6"]
 quality = ["fonttools>=4,<5"]
+speech = ["openai-whisper>=20250625"]
 
 [project.scripts]
 motionkit2d = "motionkit2d.__main__:main"
@@ -28,3 +29,8 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 motionkit2d = ["fonts/*.ttf", "fonts/LICENSE.txt"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+norecursedirs = ["output", "build", "dist", ".venv*"]
+pythonpath = ["src"]

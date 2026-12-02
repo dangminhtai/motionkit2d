@@ -1,4 +1,4 @@
-# MotionKit2D v0.3: tăng tốc GPU
+# GPU rendering và encoding
 
 ## Cài và chạy
 
@@ -13,14 +13,13 @@ python -m motionkit2d examples/gpu_showcase.py --backend gpu --encoder nvenc --s
 python -m motionkit2d examples/loi_hoi_tham.py --workers auto --speed fast
 ```
 
-Nếu dùng môi trường riêng đã cài package, thay `python` bằng
-`.\.venv-accept\Scripts\python.exe`.
+Nếu dùng virtual environment, chạy các lệnh bằng Python trong môi trường đó.
 
 `--devices` tạo GL context thật và encode thử một frame 1024×576 với từng encoder.
 Khi render, probe lại theo kích thước/fps/preset thực tế. Có tên trong danh sách
 `ffmpeg -encoders` chưa đủ để coi hardware encode dùng được.
 
-## Hai đường tạo hình
+## Các đường tạo hình
 
 1. **Project cũ:** `paint(im,f)` tiếp tục nhận ảnh Pillow RGB 2×. Chữ, blur và
    hình vẫn được Pillow vẽ trên CPU. Có thể chia frame qua nhiều CPU worker,
@@ -29,6 +28,9 @@ Khi render, probe lại theo kích thước/fps/preset thực tế. Có tên tro
    sprite, ghép layer và transition chạy bằng OpenGL. Frame ở GPU cho đến sau
    downsample. Glyph/font được rasterize bằng Pillow lần đầu, lưu texture để
    ghép trên GPU ở các frame sau.
+3. **SceneGraph:** đặt `gpu_native=True` để Character/Prop và drawable tích hợp
+   dùng chung mô tả graph cho CPU/GPU. Node có clip, effect, opacity khác 1 hoặc
+   callback Pillow khiến frame đó dùng đường CPU raster rồi upload.
 
 ```python
 from motionkit2d import Scene, Video, draw, effects

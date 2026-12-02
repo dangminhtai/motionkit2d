@@ -444,6 +444,8 @@ class GPUFrames:
     def __init__(self,video):
         self.video=video
         self.device=GPUDevice()
+        self.native_scene_paints=0
+        self.raster_scene_uploads=0
         try:
             w,h=video.width,video.height
             self.current=self.device.canvas(w,h)
@@ -462,8 +464,18 @@ class GPUFrames:
         if scene.gpu_paint is not None:
             f=Frame(v.starts[slot]+offset,offset,v.lengths[slot],v.fps,v.width,v.height)
             scene.gpu_paint(canvas,f)
+            self.native_scene_paints+=1
+        elif hasattr(scene.paint,'supports_gpu'):
+            f=Frame(v.starts[slot]+offset,offset,v.lengths[slot],v.fps,v.width,v.height)
+            if scene.paint.supports_gpu(f):
+                scene.paint.paint_gpu(canvas,f)
+                self.native_scene_paints+=1
+            else:
+                canvas.sprite(v._paint(slot,offset),0,0,anchor=(0,0))
+                self.raster_scene_uploads+=1
         else:
             canvas.sprite(v._paint(slot,offset),0,0,anchor=(0,0))
+            self.raster_scene_uploads+=1
         canvas.flush()
 
     def _read(self,canvas):
@@ -472,6 +484,7 @@ class GPUFrames:
     def from_image(self,image):
         self.current.clear(self.video.background)
         self.current.sprite(image,0,0,anchor=(0,0))
+        self.raster_scene_uploads+=1
         return self._read(self.current)
 
     def frame(self,index):
@@ -482,8 +495,14 @@ class GPUFrames:
         offset=index-v.starts[slot]
         transition=v.scenes[slot].transition
         if transition and offset<v.transitions[slot] and (transition.kind not in {'crossfade','dip','slide'} or transition.ease in {'back','bounce','elastic','spring'}):
-            # New/custom transitions share the CPU compositor, then upload.
-            return self.from_image(v._frame_image(index))
+            # Read both source frames from the selected backend, then composite.
+            self._paint(slot,offset,self.current)
+            current=Image.frombytes('RGB',(v.width,v.height),self._read(self.current))
+            previous_offset=(v.lengths[slot-1]-v.transitions[slot]+offset
+                             if transition.mode=='overlap' else v.lengths[slot-1]-1)
+            self._paint(slot-1,previous_offset,self.previous)
+            previous=Image.frombytes('RGB',(v.width,v.height),self._read(self.previous))
+            return transition.combine(previous,current,offset/(v.transitions[slot]-1)).tobytes()
         self._paint(slot,offset,self.current)
         overlap=v.transitions[slot]
         if offset>=overlap: return self._read(self.current)
