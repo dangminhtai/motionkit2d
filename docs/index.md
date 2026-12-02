@@ -8,6 +8,7 @@ lịch sử thay đổi nằm trong Git và các release tags.
 - [GPU rendering và encoding](gpu.md)
 - [Phạm vi kiểm thử và bằng chứng](verification.md)
 - [Publish và provenance](publishing.md)
+- [Roadmap và trạng thái nghiệm thu](roadmap.md)
 
 Kế hoạch và báo cáo phiên bản cũ nằm trong
 [tag lịch sử](https://github.com/dangminhtai/motionkit2d/tree/v1.0.1).
