@@ -35,16 +35,19 @@ class Subtitle:
 
 @dataclass(frozen=True)
 class WordTiming:
-    """Reviewed word interval in seconds relative to the text start."""
+    """Word interval in seconds relative to the text start, with origin label."""
     text: str
     start: float
     end: float
+    source: str = 'provided'
 
     def __post_init__(self):
         if not isinstance(self.text,str) or not self.text.strip():
             raise ValueError('Word timing needs text')
         if not all(isfinite(v) for v in (self.start,self.end)) or self.start<0 or self.end<=self.start:
             raise ValueError('Word timing needs a finite positive interval')
+        if self.source not in {'provided','reviewed','whisper','tts','estimated'}:
+            raise ValueError('Unknown word timing source')
         object.__setattr__(self,'text',normalize('NFC',self.text))
 
 
@@ -53,8 +56,10 @@ def load_word_timings(path):
     records=json.loads(Path(path).read_text(encoding='utf-8'))
     if not isinstance(records,list) or not records:
         raise ValueError('Word timing file must contain a nonempty list')
-    if any(not isinstance(record,dict) or set(record)!={'text','start','end'} for record in records):
-        raise ValueError('Each word timing needs text, start and end')
+    if any(not isinstance(record,dict) or
+           not {'text','start','end'}<=set(record) or
+           set(record)-{'text','start','end','source'} for record in records):
+        raise ValueError('Each word timing needs text, start, end and optional source')
     return tuple(WordTiming(**record) for record in records)
 
 
@@ -77,7 +82,7 @@ class WhisperWordAligner:
         clean=lambda value:re.sub(r'[^\w]+','',normalize('NFC',value).casefold())
         if len(detected)!=len(words) or any(clean(a['word'])!=clean(b) for a,b in zip(detected,words)):
             raise ValueError('Whisper recognition differs from the supplied transcript; review timestamps manually')
-        return tuple(WordTiming(word,float(item['start']),float(item['end']))
+        return tuple(WordTiming(word,float(item['start']),float(item['end']),'whisper')
                      for word,item in zip(words,detected))
 
 

@@ -310,7 +310,8 @@ class AnimationTests(unittest.TestCase):
         from motionkit2d import WordTiming, load_word_timings
         text=AnimatedText('Xin chào',preset='karaoke',enter=0,hold=2,exit=0,
                           x=0,y=0,width=180,height=80,size=24,
-                          word_timings=(WordTiming('Xin',.1,.5),WordTiming('chào',.8,1.2)))
+                          word_timings=(WordTiming('Xin',.1,.5,'reviewed'),
+                                        WordTiming('chào',.8,1.2,'reviewed')))
         def rendered(t):
             image=Image.new('RGB',(360,160))
             text.draw(image,t)
@@ -322,9 +323,24 @@ class AnimationTests(unittest.TestCase):
                                                  WordTiming('chào',.8,1.2)))
         with tempfile.TemporaryDirectory() as directory:
             path=Path(directory)/'timings.json'
-            path.write_text(json.dumps([{'text':'Xin','start':.1,'end':.5},
-                                        {'text':'chào','start':.8,'end':1.2}],ensure_ascii=False),encoding='utf-8')
+            path.write_text(json.dumps([{'text':'Xin','start':.1,'end':.5,'source':'reviewed'},
+                                        {'text':'chào','start':.8,'end':1.2,'source':'reviewed'}],ensure_ascii=False),encoding='utf-8')
             self.assertEqual(load_word_timings(path),text.word_timings)
+
+    def test_karaoke_offset_punctuation_silence_and_source(self):
+        from motionkit2d import WordTiming
+        text=AnimatedText('Xin, chào!',preset='karaoke',enter=0,hold=2,exit=0,
+                          start=1,x=0,y=0,width=220,height=80,size=24,
+                          word_timings=(WordTiming('Xin,',.1,.5,'reviewed'),
+                                        WordTiming('chào!',.8,1.2,'tts')))
+        def image(t):
+            result=Image.new('RGB',(440,160))
+            text.draw(result,t)
+            return result.tobytes()
+        self.assertEqual(image(.99),Image.new('RGB',(440,160)).tobytes())
+        self.assertEqual(image(1.2),image(1.7))
+        self.assertNotEqual(image(1.7),image(1.8))
+        with self.assertRaises(ValueError): WordTiming('x',0,1,'unknown')
 
     def test_easing_endpoints_and_overshoot(self):
         for ease in ('back','bounce','elastic','spring'):
