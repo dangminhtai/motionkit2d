@@ -33,6 +33,7 @@ test_bounded_painter_matches_unbounded_visible_pixels (test_director.SceneGraphT
 test_camera_coordinate_roundtrip_and_framing (test_director.SceneGraphTests.test_camera_coordinate_roundtrip_and_framing) ... ok
 test_camera_leaves_hud_still_and_world_moves (test_director.SceneGraphTests.test_camera_leaves_hud_still_and_world_moves) ... ok
 test_character_negative_local_coordinates_survive_node_transform (test_director.SceneGraphTests.test_character_negative_local_coordinates_survive_node_transform) ... ok
+test_deep_group_chain_renders_without_full_surface_per_group (test_director.SceneGraphTests.test_deep_group_chain_renders_without_full_surface_per_group) ... ok
 test_group_opacity_applies_once_with_transparent_output (test_director.SceneGraphTests.test_group_opacity_applies_once_with_transparent_output) ... ok
 test_hierarchy_group_opacity_z_order_and_clip (test_director.SceneGraphTests.test_hierarchy_group_opacity_z_order_and_clip) ... ok
 test_inferred_bounds_include_pose_and_intrinsic_transform (test_director.SceneGraphTests.test_inferred_bounds_include_pose_and_intrinsic_transform) ... ok
@@ -58,6 +59,7 @@ test_missing_schema_and_nonfinite_geometry_are_rejected (test_integration.Stable
 test_public_legacy_and_new_exports (test_integration.StableContractTests.test_public_legacy_and_new_exports) ... ok
 test_handoff_and_release_are_continuous_and_order_independent (test_interactions.InteractionTests.test_handoff_and_release_are_continuous_and_order_independent) ... ok
 test_rejects_handoff_without_contact (test_interactions.InteractionTests.test_rejects_handoff_without_contact) ... ok
+test_release_inherits_moving_parent_world_velocity (test_interactions.InteractionTests.test_release_inherits_moving_parent_world_velocity) ... ok
 test_assets_accept_new_content (test_motionkit.MotionKitTests.test_assets_accept_new_content) ... ok
 test_incoming_transition_does_not_extend_timeline (test_motionkit.MotionKitTests.test_incoming_transition_does_not_extend_timeline) ... ok
 test_keyframes (test_motionkit.MotionKitTests.test_keyframes) ... ok
@@ -81,6 +83,6 @@ test_no_triple_overlap (test_rig_timeline_audio.TimelineLayoutTests.test_no_trip
 test_vietnamese_wrapping_and_bounds (test_rig_timeline_audio.TimelineLayoutTests.test_vietnamese_wrapping_and_bounds) ... ok
 
 ----------------------------------------------------------------------
-Ran 81 tests in 18.528s
+Ran 83 tests in 16.534s
 
 OK
