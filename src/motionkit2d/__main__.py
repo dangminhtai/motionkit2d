@@ -31,6 +31,7 @@ def main():
     mode.add_argument('--strip',help='Consecutive frame interval START:STOP (exclusive)')
     mode.add_argument('--png-sequence',action='store_true',help='Write all frames as PNG files in a new directory')
     mode.add_argument('--alpha-webm',action='store_true',help='Encode RGBA frames as VP9 WebM')
+    mode.add_argument('--preview',action='store_true',help='Serve a loopback browser preview with project reload')
     args=parser.parse_args()
     if args.devices:
         from .export import _binary
@@ -51,6 +52,10 @@ def main():
     if args.audio and any((args.frame is not None,args.storyboard,args.verify,args.strip,args.png_sequence,args.alpha_webm)):
         parser.error('--audio is only used when rendering MP4')
     project_path=args.project.resolve()
+    if args.preview:
+        from .preview import serve_preview
+        serve_preview(project_path,backend='cpu' if args.backend=='auto' else args.backend)
+        return
     if project_path.suffix.lower()=='.json':
         from .compiler import load_manifest, ManifestError
         try: video=load_manifest(project_path)

@@ -65,6 +65,13 @@ the CLI `--backend` applies to these modes. GPU readback currently returns RGB,
 so alpha projects require the CPU frame path. A scene without `gpu_paint` still
 uploads its CPU painter to the GPU; it is not native GPU drawing.
 
+`python -m motionkit2d project.py --preview` serves a browser preview on
+`127.0.0.1` with play, frame seek and manual reload. The project runs in a
+separate worker process. When a reload has a syntax error, the last valid
+project remains available and the error appears in the preview. File changes
+to the project trigger reload; after changing an asset, press Reload. Preview
+does not yet provide bounds/anchor overlays or automatic imported-module reload.
+
 ## Spatial / choreography
 
 ```python
