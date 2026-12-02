@@ -76,11 +76,13 @@ use CPU raster/upload. Arbitrary Pillow callbacks still use CPU. Complex
 transitions composite frames read from the selected GPU backend.
 
 `python -m motionkit2d project.py --preview` serves a browser preview on
-`127.0.0.1` with play, frame seek and manual reload. The project runs in a
+`127.0.0.1` with play, frame seek, bounds overlay and manual reload. The project runs in a
 separate worker process. When a reload has a syntax error, the last valid
 project remains available and the error appears in the preview. File changes
-to the project trigger reload; after changing an asset, press Reload. Preview
-does not yet provide bounds/anchor overlays or automatic imported-module reload.
+to the project trigger reload. Python projects can declare
+`PREVIEW_ASSETS = ['assets/photo.png']` to watch additional files. Reload
+re-executes the project file. Preview does not yet provide a full
+anchor overlay or automatic imported-module reload.
 
 ## Spatial / choreography
 

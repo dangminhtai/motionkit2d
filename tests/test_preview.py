@@ -7,6 +7,32 @@ from motionkit2d.preview import _render
 
 
 class PreviewTests(unittest.TestCase):
+    def test_declared_asset_change_invalidates_cached_frame(self):
+        with tempfile.TemporaryDirectory() as directory:
+            project=Path(directory)/'asset_project.py'
+            asset=Path(directory)/'color.txt';asset.write_text('red',encoding='utf-8')
+            project.write_text('from pathlib import Path\nfrom motionkit2d import Video,Scene\n'
+                               "PREVIEW_ASSETS=['color.txt']\n"
+                               "color=Path(__file__).with_name('color.txt').read_text().strip()\n"
+                               "VIDEO=Video([Scene('x',1,lambda im,f:im.paste(color,(0,0,*im.size)))],"
+                               'width=32,height=32,fps=1)\n',encoding='utf-8')
+            _,first=_render(str(project),0,'cpu',True)
+            asset.write_text('blue',encoding='utf-8')
+            _,updated=_render(str(project),0,'cpu')
+            self.assertNotEqual(first,updated)
+
+    def test_bounds_overlay_changes_preview_without_changing_source(self):
+        with tempfile.TemporaryDirectory() as directory:
+            project=Path(directory)/'graph.py'
+            project.write_text('from motionkit2d import Video,Scene,SceneGraph,Node,Rect\n'
+                               "VIDEO=Video([Scene('x',1,SceneGraph([Node('box',bounds=Rect(2,2,8,8))]))],"
+                               'width=32,height=32,fps=1)\n',encoding='utf-8')
+            _,plain=_render(str(project),0,'cpu',True)
+            _,marked=_render(str(project),0,'cpu',False,True)
+            _,again=_render(str(project),0,'cpu')
+            self.assertNotEqual(marked,plain)
+            self.assertEqual(again,plain)
+
     def test_reloads_and_keeps_last_good_frame_during_syntax_error(self):
         with tempfile.TemporaryDirectory() as directory:
             project=Path(directory)/'project.py'
