@@ -50,7 +50,7 @@ def graph_benchmark():
             'platform':platform.platform(),'dimensions':[320,180],'repeats':3,'cases':cases}
 
 
-def matrix_benchmark():
+def matrix_benchmark(*,include_demo=True,include_long=True,max_nodes=1000):
     """Separate 720p/1080p render-only workloads from real video export."""
     from motionkit2d import AnimatedText
     from motionkit2d.export import render,verify
@@ -66,6 +66,7 @@ def matrix_benchmark():
         draw.rect(draw.draw(image),0,0,4,4,0,'#FFFFFF')
     for width,height in ((1280,720),(1920,1080)):
         for count in (10,100,1000):
+            if count>max_nodes: continue
             nodes=[Node(str(i),paint,transform=Transform((i*17)%(width-4),(i*23)%(height-4)),
                         bounds=Rect(0,0,4,4)) for i in range(count)]
             video=Video([Scene('dense',1,SceneGraph(nodes))],width=width,height=height,fps=1)
@@ -86,24 +87,28 @@ def matrix_benchmark():
             start=perf_counter();video.frame(0);runs.append(perf_counter()-start)
         cases[f'{width}x{height}/text']={'seconds_runs':runs,'median_seconds':median(runs),
                                          'rss_bytes_after':rss()}
-    project=Path('examples/interactions.py').resolve()
-    video=runpy.run_path(str(project))['VIDEO']
-    destination=Path('output/benchmark-media/interactions.mp4')
-    details={};start=perf_counter()
-    render(video,destination,backend='cpu',encoder='cpu',workers=1,report=details)
-    details['verification']=verify(video,destination)
-    details['wall_seconds']=perf_counter()-start
-    details['rss_bytes_after']=rss()
-    long_graph=SceneGraph([Node(str(i),paint,transform=Transform(20+i*22,30+i*9),
-                                bounds=Rect(0,0,4,4)) for i in range(10)])
-    long_video=Video([Scene('long',60,long_graph)],width=320,height=180,fps=24)
-    long_details={};long_path=Path('output/benchmark-media/long.mp4')
-    before=rss();start=perf_counter()
-    render(long_video,long_path,backend='cpu',encoder='cpu',workers=1,report=long_details)
-    long_details['verification']=verify(long_video,long_path)
-    long_details['wall_seconds']=perf_counter()-start
-    long_details['rss_bytes_before']=before
-    long_details['rss_bytes_after']=rss()
+    details=None
+    if include_demo:
+        project=Path('examples/interactions.py').resolve()
+        video=runpy.run_path(str(project))['VIDEO']
+        destination=Path('output/benchmark-media/interactions.mp4')
+        details={};start=perf_counter()
+        render(video,destination,backend='cpu',encoder='cpu',workers=1,report=details)
+        details['verification']=verify(video,destination)
+        details['wall_seconds']=perf_counter()-start
+        details['rss_bytes_after']=rss()
+    long_details=None
+    if include_long:
+        long_graph=SceneGraph([Node(str(i),paint,transform=Transform(20+i*22,30+i*9),
+                                    bounds=Rect(0,0,4,4)) for i in range(10)])
+        long_video=Video([Scene('long',60,long_graph)],width=320,height=180,fps=24)
+        long_details={};long_path=Path('output/benchmark-media/long.mp4')
+        before=rss();start=perf_counter()
+        render(long_video,long_path,backend='cpu',encoder='cpu',workers=1,report=long_details)
+        long_details['verification']=verify(long_video,long_path)
+        long_details['wall_seconds']=perf_counter()-start
+        long_details['rss_bytes_before']=before
+        long_details['rss_bytes_after']=rss()
     return {'version':__version__,'mode':'matrix','python':platform.python_version(),
             'platform':platform.platform(),'repeats':3,'cases':cases,'export':details,
             'long_export':long_details}
@@ -134,11 +139,15 @@ def export_benchmark(project,output):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--mode',choices=('frames','graph','matrix','export'),default='frames')
+    parser.add_argument('--skip-demo',action='store_true',help='Compare matrix on an older wheel without the new interaction demo')
+    parser.add_argument('--skip-long',action='store_true',help='Omit the 60-second export in quick baseline comparisons')
+    parser.add_argument('--max-nodes',type=int,choices=(10,100,1000),default=1000)
     parser.add_argument('--project',type=Path,default=Path('examples/gpu_showcase.py'))
     parser.add_argument('--output',type=Path,default=Path('output/benchmark.json'))
     args=parser.parse_args()
     report=(frame_benchmark() if args.mode=='frames' else graph_benchmark() if args.mode=='graph'
-            else matrix_benchmark() if args.mode=='matrix'
+            else matrix_benchmark(include_demo=not args.skip_demo,include_long=not args.skip_long,
+                                  max_nodes=args.max_nodes) if args.mode=='matrix'
             else export_benchmark(args.project,args.output.parent/'benchmark-media'))
     args.output.parent.mkdir(parents=True,exist_ok=True)
     args.output.write_bytes((json.dumps(report,indent=2)+'\n').encode('utf-8'))

@@ -32,7 +32,9 @@ These local records are not CI attestations or proof of artistic quality. See
 [publishing](publishing.md) for publisher identity and the public CI workflow.
 GPU results apply only to the hardware recorded in the report. Real TTS-provider
 speech, GUI playback and all project-specific presets are not covered.
-The matrix has no matched 1.0.2 baseline for every workload. Current preview,
+The matrix includes a same-machine 1.0.2 wheel baseline for 10-node 720p/1080p
+and text; it omits old-version 100/1,000-node high-resolution baselines because
+those runs are much heavier. Current preview,
 GPU-native graph and alpha-codec results are Windows/Intel/FFmpeg checks; they
 are not a cross-platform guarantee. Whisper's English audio smoke test is an
 adapter check, not Vietnamese alignment-quality validation.
